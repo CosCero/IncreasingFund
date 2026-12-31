@@ -12,7 +12,8 @@ public static class MarketCalculator
     public static MarketSnapshot CreateSnapshot(
         MarketDefinition definition,
         IReadOnlyList<PricePoint> indexSeries,
-        IReadOnlyList<PricePoint> etfSeries)
+        IReadOnlyList<PricePoint> etfSeries,
+        string dataSource)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(indexSeries.Count, 2);
         ArgumentOutOfRangeException.ThrowIfLessThan(etfSeries.Count, 1);
@@ -33,9 +34,10 @@ public static class MarketCalculator
             PeriodReturn(indexSeries, 22),
             PeriodReturn(indexSeries, 126),
             PeriodReturn(indexSeries, 252),
-            definition.EtfCode[2..],
+            definition.EtfTencentCode[2..],
             definition.EtfName,
             etfPrice,
+            dataSource,
             CreateBuyTiers(indexSeries, latest.Close, etfPrice),
             indexSeries.TakeLast(1250).ToArray());
     }

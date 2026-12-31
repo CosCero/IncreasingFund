@@ -6,9 +6,20 @@ public sealed record MarketDefinition(
     string Symbol,
     string Region,
     string Market,
-    string QuoteCode,
-    string EtfCode,
+    string QuoteTencentCode,
+    string QuoteEastMoneyCode,
+    string EtfTencentCode,
+    string EtfEastMoneyCode,
     string EtfName);
+
+public sealed record MarketDataRequest(
+    string Market,
+    string TencentCode,
+    string EastMoneyCode);
+
+public sealed record MarketDataResult(
+    string Source,
+    IReadOnlyList<PricePoint> Series);
 
 public sealed record PricePoint(DateOnly Date, decimal Close);
 
@@ -33,6 +44,7 @@ public sealed record MarketSnapshot(
     string EtfCode,
     string EtfName,
     decimal EtfPrice,
+    string DataSource,
     IReadOnlyList<BuyTier> BuyTiers,
     IReadOnlyList<PricePoint> Series);
 

@@ -5,7 +5,11 @@ var outputPath = args.Length > 0
     : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "site", "data.js"));
 
 using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-var client = new TencentMarketClient(httpClient);
+var client = new FallbackMarketDataClient(
+[
+    new TencentMarketDataSource(httpClient),
+    new EastMoneyMarketDataSource(httpClient)
+]);
 var previous = await DashboardStore.ReadAsync(outputPath);
 var previousByKey = previous?.Markets.ToDictionary(market => market.Key) ?? [];
 var snapshots = new List<MarketSnapshot>();
@@ -14,13 +18,28 @@ foreach (var definition in MarketDefinitions.All)
 {
     try
     {
-        var indexTask = client.GetDailySeriesAsync(definition.QuoteCode, definition.Market);
-        var etfTask = definition.QuoteCode == definition.EtfCode
+        var indexRequest = new MarketDataRequest(
+            definition.Market,
+            definition.QuoteTencentCode,
+            definition.QuoteEastMoneyCode);
+        var etfRequest = new MarketDataRequest(
+            "cn",
+            definition.EtfTencentCode,
+            definition.EtfEastMoneyCode);
+        var indexTask = client.GetDailySeriesAsync(indexRequest);
+        var etfTask = definition.QuoteTencentCode == definition.EtfTencentCode
             ? indexTask
-            : client.GetDailySeriesAsync(definition.EtfCode, "cn");
+            : client.GetDailySeriesAsync(etfRequest);
         await Task.WhenAll(indexTask, etfTask);
-        snapshots.Add(MarketCalculator.CreateSnapshot(definition, indexTask.Result, etfTask.Result));
-        Console.WriteLine($"Updated {definition.Name}");
+        var source = indexTask.Result.Source == etfTask.Result.Source
+            ? indexTask.Result.Source
+            : $"指数: {indexTask.Result.Source} / ETF: {etfTask.Result.Source}";
+        snapshots.Add(MarketCalculator.CreateSnapshot(
+            definition,
+            indexTask.Result.Series,
+            etfTask.Result.Series,
+            source));
+        Console.WriteLine($"Updated {definition.Name} via {source}");
     }
     catch (Exception exception) when (previousByKey.TryGetValue(definition.Key, out var fallback))
     {
@@ -40,7 +59,7 @@ if (snapshots.Count == 0)
 
 var dashboard = new MarketDashboard(
     DateTimeOffset.UtcNow,
-    "腾讯行情日K（非实时）",
+    "腾讯行情 → 东方财富 → 上次成功快照（日K，非实时）",
     snapshots);
 await DashboardStore.WriteAsync(outputPath, dashboard);
 Console.WriteLine($"Wrote {snapshots.Count} markets to {outputPath}");

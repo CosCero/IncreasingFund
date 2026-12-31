@@ -97,7 +97,8 @@
     const footer = document.createElement("div");
     footer.className = "card-footer";
     const date = document.createElement("span");
-    date.textContent = market.date;
+    date.textContent = `${market.date} · ${market.dataSource || "历史快照"}`;
+    date.title = market.dataSource || "历史快照";
     const hint = document.createElement("span");
     hint.textContent = "查看详情 ↗";
     footer.append(date, hint);
@@ -162,7 +163,7 @@
     selectedRange = 252;
     document.getElementById("dialogSymbol").textContent = `${market.region} · ${market.symbol}`;
     document.getElementById("dialogTitle").textContent = market.name;
-    document.getElementById("dialogMeta").textContent = `${formatNumber(market.price)} · ${formatPercent(market.changePercent)} · ${market.date}`;
+    document.getElementById("dialogMeta").textContent = `${formatNumber(market.price)} · ${formatPercent(market.changePercent)} · ${market.date} · ${market.dataSource || "历史快照"}`;
     document.querySelectorAll("[data-range]").forEach(button => button.classList.toggle("active", button.dataset.range === "252"));
     const metrics = document.getElementById("returnMetrics");
     metrics.replaceChildren();

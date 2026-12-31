@@ -5,7 +5,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("PercentChange rounds percentage", () => RunSync(TestPercentChange)),
     ("Snapshot computes returns and tiers", () => RunSync(TestSnapshot)),
     ("Short history has no period return", () => RunSync(TestShortHistory)),
-    ("Dashboard store accepts trailing newline", TestDashboardStore)
+    ("Dashboard store accepts trailing newline", TestDashboardStore),
+    ("Market client falls back to second source", TestSourceFallback),
+    ("Market client reports all source failures", TestAllSourcesFail)
 };
 
 var failures = 0;
@@ -33,7 +35,8 @@ static void TestPercentChange()
 static void TestSnapshot()
 {
     var definition = new MarketDefinition(
-        "test", "测试指数", "TEST", "测试", "cn", "sh000001", "sh510000", "测试ETF");
+        "test", "测试指数", "TEST", "测试", "cn",
+        "sh000001", "1.000001", "sh510000", "1.510000", "测试ETF");
     var start = new DateOnly(2025, 1, 1);
     var indexSeries = Enumerable.Range(0, 300)
         .Select(day => new PricePoint(start.AddDays(day), 100m + day))
@@ -42,11 +45,48 @@ static void TestSnapshot()
         .Select(day => new PricePoint(start.AddDays(day), 1m + day / 100m))
         .ToArray();
 
-    var result = MarketCalculator.CreateSnapshot(definition, indexSeries, etfSeries);
+    var result = MarketCalculator.CreateSnapshot(definition, indexSeries, etfSeries, "测试源");
 
     Equal(3, result.BuyTiers.Count);
     True(result.YearReturn is not null, "Expected one-year return.");
     True(result.BuyTiers.All(tier => tier.EtfPrice > 0), "Expected positive ETF reference prices.");
+    Equal("测试源", result.DataSource);
+}
+
+static async Task TestSourceFallback()
+{
+    var expected = new[]
+    {
+        new PricePoint(new DateOnly(2026, 1, 1), 100m),
+        new PricePoint(new DateOnly(2026, 1, 2), 101m)
+    };
+    var primary = new StubMarketDataSource("primary", _ => throw new HttpRequestException("offline"));
+    var fallback = new StubMarketDataSource("fallback", _ => expected);
+    var client = new FallbackMarketDataClient([primary, fallback]);
+
+    var result = await client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"));
+
+    Equal("fallback", result.Source);
+    Equal(2, result.Series.Count);
+    Equal(1, primary.CallCount);
+    Equal(1, fallback.CallCount);
+}
+
+static async Task TestAllSourcesFail()
+{
+    var first = new StubMarketDataSource("first", _ => throw new HttpRequestException("offline"));
+    var second = new StubMarketDataSource("second", _ => Array.Empty<PricePoint>());
+    var client = new FallbackMarketDataClient([first, second]);
+
+    try
+    {
+        await client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"));
+        throw new InvalidOperationException("Expected fallback chain to fail.");
+    }
+    catch (AggregateException exception)
+    {
+        Equal(2, exception.InnerExceptions.Count);
+    }
 }
 
 static void TestShortHistory()
@@ -95,5 +135,22 @@ static void True(bool condition, string message)
     if (!condition)
     {
         throw new InvalidOperationException(message);
+    }
+}
+
+file sealed class StubMarketDataSource(
+    string name,
+    Func<MarketDataRequest, IReadOnlyList<PricePoint>> handler) : IMarketDataSource
+{
+    public string Name => name;
+
+    public int CallCount { get; private set; }
+
+    public Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
+        MarketDataRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        CallCount++;
+        return Task.FromResult(handler(request));
     }
 }
