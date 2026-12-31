@@ -71,6 +71,8 @@
 	function renderChart(rows, labels) {
 		const host = byId("chart");
 		host.replaceChildren();
+		const legend = byId("legend");
+		legend.replaceChildren();
 		if (rows.length < 2) return;
 		const values = rows.flatMap(row => row.slice(1));
 		const min = Math.min(...values), max = Math.max(...values), spread = max - min || 1;
@@ -85,7 +87,6 @@
 			svg.append(svgElement("path", { d: path, fill: "none", stroke: colors[colorIndex], "stroke-width": "3", "vector-effect": "non-scaling-stroke" }));
 		});
 		host.append(svg);
-		const legend = byId("legend");
 		legend.replaceChildren(...labels.map((label, index) => {
 			const item = document.createElement("span"); item.textContent = label; item.style.setProperty("--legend", colors[index]); return item;
 		}));
@@ -107,6 +108,7 @@
 	byId("queryForm").addEventListener("submit", async event => {
 		event.preventDefault();
 		const button = byId("submitButton"), status = byId("status");
+		byId("results").hidden = true;
 		button.disabled = true; status.textContent = "正在并行测试 6 个接口请求…";
 		try {
 			const [left, right] = await Promise.all([probe(byId("leftCode").value.trim(), "left"), probe(byId("rightCode").value.trim(), "right")]);

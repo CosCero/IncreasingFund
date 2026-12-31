@@ -32,6 +32,20 @@ public sealed class FallbackMarketDataClientTests
 	}
 
 	[TestMethod]
+	public async Task FallsBackWhenQuotesHaveDuplicateDatesOrNonPositivePrices()
+	{
+		var first = new PricePoint(new DateOnly(2024, 1, 2), 100);
+		var last = new PricePoint(first.Date.AddDays(1), 101);
+		var calls = 0;
+		var primary = new StubMarketDataSource("primary", _ =>
+			++calls == 1 ? [first, first] : [first, last with { Close = 0 }]);
+		var fallback = new StubMarketDataSource("fallback", _ => [first, last]);
+		var result = await new FallbackMarketDataClient([primary, fallback])
+			.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"));
+		Assert.AreEqual("fallback", result.Source);
+	}
+
+	[TestMethod]
 	public async Task CallerCancellationStopsRetriesAndFallback()
 	{
 		using var cancellation = new CancellationTokenSource();

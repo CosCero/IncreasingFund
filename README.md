@@ -4,7 +4,7 @@
 
 ## 永久投资组合
 
-在 `#portfolio` 页面选择回测起止日期。独立快照 `portfolio-data.js` 使用以下人民币序列的共同交易日，从 2013-07-29 开始，不受大盘五年窗口限制：
+场内页 `#portfolio` 的独立快照 `portfolio-exchange.js` 使用以下人民币序列的共同交易日，从 2013-07-29 开始，不受大盘五年窗口限制：
 
 | 配置 | 数据源与口径 |
 | --- | --- |
@@ -13,7 +13,20 @@
 | 债券 25% | 中证 30 年期国债指数 931080 |
 | 现金 25% | [银华日利 511880](https://www.yhfund.com.cn/main/fund/funddetail/index.shtml?product_code=511880)，东方财富场内货币基金后复权收盘价，代表现金等价物而非零息现金 |
 
-首日收盘建仓。默认每年最后一个共同交易日收盘再平衡；也可选择任一大类收盘占比 ≤15% 或 ≥35% 时再平衡，此时跨年不额外调仓。股票合并判断，每次调仓恢复四类各 25%，股票内部恢复纳指 15% 和红利低波 10%。年度收益独立于调仓周期，股票收益按实际持仓分段连乘。
+场外页 `#otc` 的独立快照 `portfolio-otc.js` 从 2019-07-15 开始，使用天天基金披露的人民币净值。各页的“页面更新于”表示该页快照最后成功生成的北京时间，回退时保留原时间。“回测数据截至”是所有标的都有数据的最后日期，不随已选区间变化。
+
+点击股票、黄金、债券或现金卡片，可在已选回测区间内查看走势和收益。股票默认展示合计，可切换纳斯达克 100 和红利低波。近 1 月、6 月、1 年分别按 22、126、252 个交易日计算收益，需额外一个起始收盘价，样本不足时禁用对应视图。
+
+| 配置 | 场外基金 |
+| --- | --- |
+| 股票 25% | 国泰纳斯达克 100（160213）15% + 华泰柏瑞中证红利低波 ETF 联接 A（007466）10% |
+| 黄金 25% | 国泰黄金 ETF 联接 A（000218） |
+| 债券 25% | 南方中债 7–10 年国开行债券指数 A（006961），与场内 30 年国债期限、发行人不同 |
+| 现金 25% | 天弘余额宝货币（000198） |
+
+场外非货币基金按累计净值与单位净值差额的增量计算每份分红，按当日单位净值复投；关闭红利低波再投资时仅该基金改用单位净值，不计现金股息。货币基金先按每笔万份收益复投，再对齐日期。场外按净值日期模拟，不考虑披露延迟、申赎限制和到账时间。
+
+两个组合均首日建仓。默认每年最后一个共同交易日再平衡；也可选择任一大类占比 ≤15% 或 ≥35% 时再平衡，此时跨年不额外调仓。股票合并判断，每次调仓恢复四类各 25%，股票内部恢复纳指 15% 和红利低波 10%。年度收益独立于调仓周期，股票收益按实际持仓分段连乘。
 
 场内收盘价含溢折价，指数发布前为回溯数据。仅在共同交易日估值和判断调仓。年化收益用实际日数和 365.2425 天折算，波动率为共同交易日收益样本标准差乘 √252。未计交易税费、滑点。参考 [永久组合日频回测研究](https://github.com/Miaomao27/permanent-portfolio-backtest) 的多资产日频分析思路，债券使用指数而非固定利率。数据源请求失败时保留上次成功快照，日期以页面实际显示为准。
 
@@ -37,7 +50,8 @@
 dotnet build src/IncreasingFund.sln --configuration Release
 dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
 dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
-dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio src/IncreasingFund.Web/portfolio-data.js
+dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio src/IncreasingFund.Web/portfolio-exchange.js
+dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --otc src/IncreasingFund.Web/portfolio-otc.js
 ```
 
 直接用任意静态 HTTP 服务器打开 `src/IncreasingFund.Web` 目录即可预览页面。所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。

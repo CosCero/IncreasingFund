@@ -26,20 +26,35 @@ public static class DashboardStore
 		const string prefix = "window.MARKET_DATA=";
 		if (!content.StartsWith(prefix, StringComparison.Ordinal))
 		{
-			return null;
+			throw new InvalidDataException($"无效的行情快照：{path}");
 		}
-
 		var json = content[prefix.Length..].Trim().TrimEnd(';');
-		return JsonSerializer.Deserialize<MarketDashboard>(json, JsonOptions);
+		return JsonSerializer.Deserialize<MarketDashboard>(json, JsonOptions)
+			?? throw new InvalidDataException($"空行情快照：{path}");
 	}
 
-	public static async Task WriteAsync(
+	public static Task WriteAsync(
 		string path,
 		MarketDashboard dashboard,
 		CancellationToken cancellationToken = default)
 	{
-		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		var payload = "window.MARKET_DATA=" + JsonSerializer.Serialize(dashboard, JsonOptions) + ";";
-		await File.WriteAllTextAsync(path, payload, cancellationToken);
+		return WriteScriptAsync(path, payload, cancellationToken);
+	}
+
+	public static async Task WriteScriptAsync(string path, string payload, CancellationToken cancellationToken = default)
+	{
+		path = Path.GetFullPath(path);
+		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+		var temporary = $"{path}.{Guid.NewGuid():N}.tmp";
+		try
+		{
+			await File.WriteAllTextAsync(temporary, payload, cancellationToken);
+			File.Move(temporary, path, overwrite: true);
+		}
+		finally
+		{
+			File.Delete(temporary);
+		}
 	}
 }

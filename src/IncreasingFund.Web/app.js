@@ -14,37 +14,44 @@
 		catch (error) { console.warn("无法保存主题偏好", error); }
 	});
 	showTheme();
+	const clock = new Intl.DateTimeFormat("zh-CN", {
+		timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+		hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+	});
+	const dialog = document.getElementById("marketDialog");
+	const choices = document.getElementById("assetChoices");
+	const ranges = document.querySelectorAll("#rangeControls button");
 	function navigate() {
-		const portfolio = location.hash === "#portfolio";
+		if (dialog.open) dialog.close();
+		const otc = location.hash === "#otc";
+		const portfolio = otc || location.hash === "#portfolio";
 		document.getElementById("markets").hidden = portfolio;
 		document.getElementById("portfolio").hidden = !portfolio;
 		document.querySelectorAll(".tabs a").forEach(link => {
-			if (link.hash === (portfolio ? "#portfolio" : "#markets")) {
+			if (link.hash === (portfolio ? location.hash : "#markets")) {
 				link.setAttribute("aria-current", "page");
 				document.title = `Increasing Fund · ${link.textContent}`;
+				if (portfolio) document.getElementById("portfolioTitle").textContent = link.textContent;
 			} else link.removeAttribute("aria-current");
 		});
-		document.getElementById("updatedAt").textContent = portfolio
-			? (window.PORTFOLIO_DATA?.length ? `共同收盘 ${window.PORTFOLIO_DATA.at(-1).date}` : "组合数据不可用")
-			: data?.markets?.length ? `更新于 ${new Date(data.updatedAt).toLocaleString("zh-CN", { hour12: false })}` : "暂无可用数据";
+		const cutoff = portfolio && window.showPortfolio(otc, openAssetDialog);
+		document.getElementById("cutoff").textContent = cutoff ? `回测数据截至 ${cutoff}` : "";
+		const updated = portfolio ? (otc ? window.OTC_UPDATED_AT : window.PORTFOLIO_UPDATED_AT) : data?.updatedAt;
+		document.getElementById("updatedAt").textContent = updated
+			? `页面更新于 ${clock.format(new Date(updated))}` : "暂无更新时间";
 		document.getElementById("source").textContent = portfolio
-			? "数据来源：东方财富 · 中证指数" : `数据来源：${data?.source || "—"}`;
+			? "" : `数据来源：${data?.source || "—"}`;
 		window.scrollTo(0, 0);
 	}
 	window.addEventListener("hashchange", navigate);
 	navigate();
-	if (!data?.markets?.length) {
-		return;
-	}
 
-	const groups = ["A股", "港股", "美股", "亚太与欧洲"];
 	const groupLabels = {
 		"A股": "红涨绿跌 · Mainland China",
 		"港股": "绿涨红跌 · Hong Kong",
 		"美股": "绿涨红跌 · United States",
 		"亚太与欧洲": "沪深场内 ETF · 红涨绿跌"
 	};
-	const dialog = document.getElementById("marketDialog");
 	let selectedMarket = null;
 	let selectedRange = 252;
 
@@ -139,7 +146,7 @@
 
 	function renderGroups() {
 		const container = document.getElementById("marketGroups");
-		groups.forEach(groupName => {
+		Object.entries(groupLabels).forEach(([groupName, groupLabel]) => {
 			const markets = data.markets.filter(market => market.region === groupName);
 			if (!markets.length) return;
 			const section = document.createElement("section");
@@ -149,7 +156,7 @@
 			const title = document.createElement("h2");
 			title.textContent = groupName;
 			const label = document.createElement("span");
-			label.textContent = groupLabels[groupName];
+			label.textContent = groupLabel;
 			heading.append(title, label);
 			const grid = document.createElement("div");
 			grid.className = "card-grid";
@@ -162,7 +169,19 @@
 	function renderChart() {
 		const host = document.getElementById("chart");
 		host.replaceChildren();
-		const series = selectedMarket.series.slice(-selectedRange);
+		const series = selectedRange ? selectedMarket.series.slice(-(selectedRange + 1)) : selectedMarket.series;
+		if (selectedMarket.asset) {
+			const first = series[0], last = series.at(-1);
+			const change = (last.close / first.close - 1) * 100;
+			document.getElementById("dialogMeta").textContent =
+				`${first.date} → ${last.date} · 区间收益 ${formatPercent(change)} · 期末净值 ${(last.close / first.close).toFixed(3)}（起点 1）`;
+			const metrics = document.getElementById("returnMetrics");
+			metrics.replaceChildren();
+			for (const [label, days] of [["近1月", 22], ["近6月", 126], ["近1年", 252], ["回测区间", 0]]) {
+				const base = days ? selectedMarket.series.at(-(days + 1)) : selectedMarket.series[0];
+				appendMetric(metrics, label, base ? (last.close / base.close - 1) * 100 : null, "cn");
+			}
+		}
 		const svg = svgElement("svg", { viewBox: "0 0 840 270", preserveAspectRatio: "none" });
 		const isPositive = series.at(-1).close >= series[0].close;
 		const color = trendColor(isPositive, selectedMarket.market);
@@ -188,13 +207,50 @@
 		host.append(wrapper);
 	}
 
+	function setRange(range) {
+		selectedRange = range;
+		for (const button of ranges) {
+			const count = Number(button.dataset.range);
+			button.hidden = !selectedMarket.asset && count === 0;
+			button.disabled = !!selectedMarket.asset && count >= selectedMarket.series.length;
+			button.classList.toggle("active", count === range);
+			button.setAttribute("aria-pressed", String(count === range));
+		}
+		renderChart();
+	}
+
+	function openAssetDialog(items) {
+		dialog.querySelector(".buy-panel").hidden = true;
+		choices.hidden = items.length === 1;
+		choices.replaceChildren(...items.map(item => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = item.name;
+			button.onclick = () => {
+				for (const option of choices.children) {
+					option.classList.toggle("active", option === button);
+					option.setAttribute("aria-pressed", String(option === button));
+				}
+				selectedMarket = { asset: true, market: "cn", series: item.series };
+				document.getElementById("dialogSymbol").textContent = document.getElementById("portfolioTitle").textContent;
+				document.getElementById("dialogTitle").textContent = item.title;
+				setRange(selectedRange);
+			};
+			return button;
+		}));
+		selectedRange = 0;
+		choices.firstElementChild.click();
+		dialog.showModal();
+	}
+
 	function openDialog(market) {
 		selectedMarket = market;
-		selectedRange = 252;
+		choices.hidden = true;
+		choices.replaceChildren();
+		dialog.querySelector(".buy-panel").hidden = false;
 		document.getElementById("dialogSymbol").textContent = `${market.region} · ${market.symbol}`;
 		document.getElementById("dialogTitle").textContent = market.name;
 		document.getElementById("dialogMeta").textContent = `${formatNumber(market.price)} · ${formatPercent(market.changePercent)} · ${market.date} · ${market.dataSource || "历史快照"}`;
-		document.querySelectorAll("[data-range]").forEach(button => button.classList.toggle("active", button.dataset.range === "252"));
 		const metrics = document.getElementById("returnMetrics");
 		metrics.replaceChildren();
 		appendMetric(metrics, "当日", market.changePercent, market.market);
@@ -216,7 +272,7 @@
 			card.append(label, price, detail);
 			tiers.append(card);
 		});
-		renderChart();
+		setRange(252);
 		dialog.showModal();
 	}
 
@@ -227,15 +283,16 @@
 	document.getElementById("rangeControls").addEventListener("click", event => {
 		const button = event.target.closest("button[data-range]");
 		if (!button || !selectedMarket) return;
-		selectedRange = Number(button.dataset.range);
-		document.querySelectorAll("[data-range]").forEach(item => item.classList.toggle("active", item === button));
-		renderChart();
+		setRange(Number(button.dataset.range));
 	});
 
-	const advancers = data.markets.filter(market => market.changePercent >= 0);
-	const leader = [...data.markets].sort((left, right) => right.changePercent - left.changePercent)[0];
-	document.getElementById("advancers").textContent = String(advancers.length);
-	document.getElementById("decliners").textContent = String(data.markets.length - advancers.length);
+	if (!data?.markets?.length) {
+		document.getElementById("marketGroups").textContent = "行情数据不可用，请检查数据快照。";
+		return;
+	}
+	const leader = data.markets.reduce((best, market) => market.changePercent > best.changePercent ? market : best);
+	document.getElementById("advancers").textContent = data.markets.filter(market => market.changePercent > 0).length;
+	document.getElementById("decliners").textContent = data.markets.filter(market => market.changePercent < 0).length;
 	document.getElementById("leader").textContent = leader.name;
 	renderGroups();
 })();

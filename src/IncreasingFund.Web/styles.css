@@ -81,7 +81,9 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 37px); letter-spacing: -.04em; }
 .dialog-header h2 { margin: 0; font-size: 30px; letter-spacing: -.035em; }
 .dialog-meta { margin: 7px 0 0; color: var(--muted); }
 .icon-button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; color: var(--text); background: transparent; cursor: pointer; font-size: 24px; line-height: 1; }
-.range-controls { display: flex; gap: 4px; margin: 28px 0 14px; padding: 4px; width: fit-content; border: 1px solid var(--line); border-radius: 10px; }
+.range-controls:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px; margin: 28px 0 14px; padding: 4px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+.range-controls button:disabled { opacity: .5; cursor: default; }
+.icon-button { flex-shrink: 0; }
 .range-controls button { padding: 7px 12px; border: 0; border-radius: 7px; color: var(--muted); background: transparent; cursor: pointer; font-size: 12px; }
 .range-controls button.active { color: var(--text); background: var(--surface-raised); }
 .chart { min-height: 290px; padding: 16px 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -102,7 +104,7 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 37px); letter-spacing: -.04em; }
 footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
 
 .tabs, .panel, #themeToggle, .controls :is(button, input, select) { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
-.tabs { display: flex; width: fit-content; padding: 4px; margin-top: 22px; }
+.tabs { display: flex; flex-wrap: wrap; width: fit-content; padding: 4px; margin-top: 22px; }
 .tabs a { padding: 9px 13px; border-radius: 7px; text-decoration: none; font-size: 13px; color: var(--muted); }
 .tabs [aria-current] { background: var(--surface-raised); color: var(--accent); font-weight: 700; }
 #themeToggle, .controls :is(button, input, select) { max-width: 100%; padding: 8px; font: inherit; cursor: pointer; accent-color: var(--accent); }
@@ -114,9 +116,13 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 .controls button:hover, #themeToggle:hover { border-color: var(--accent); }
 .allocations { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 18px; }
 .allocations small { color: var(--muted); }
-.allocations div { padding: 12px; background: var(--surface-raised); border-radius: 10px; }
+.allocations button { padding: 12px; background: var(--surface-raised); border-radius: 10px; border: 1px solid transparent; color: inherit; text-align: left; cursor: pointer; }
+.allocations button:not(:disabled):hover { border-color: var(--accent); }
+.allocations button::after { content: "查看详情 ↗"; display: block; color: var(--accent); margin-top: 8px; font-size: 12px; }
+.allocations button:disabled { opacity: .6; cursor: default; }
 .allocations strong { display: block; font-size: 19px; margin-top: 5px; }
-.allocations div::before, #legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); margin-right: 6px; }
+.allocations button::before, #legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); margin-right: 6px; }
+.coverage { display: grid; gap: 4px; font-size: 14px; }
 #coverage, .notes, #legend { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .notes h2 { color: var(--text); }
 #portfolioError { color: var(--red); }
@@ -144,8 +150,9 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 @media (max-width: 560px) {
 	.site-header, main, footer { width: min(100% - 24px, 1200px); }
 	.site-header { min-height: 68px; }
-	.status { flex: 0 0 auto; }
-	.status #updatedAt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+	.site-header { flex-wrap: wrap; padding: 10px 0; gap: 8px; }
+	.status { width: 100%; font-size: 12px; }
+	#themeToggle { margin-left: auto; }
 	.hero { padding: 25px 0 20px; gap: 14px; }
 	.panel { padding: 13px; }
 	#curve svg { height: 190px; }

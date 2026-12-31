@@ -28,6 +28,22 @@ public sealed class DashboardStoreTests
 	}
 
 	[TestMethod]
+	public async Task ReadDistinguishesMissingFileFromWrongSnapshotType()
+	{
+		var path = CreateTemporaryPath();
+		try
+		{
+			Assert.IsNull(await DashboardStore.ReadAsync(path));
+			await File.WriteAllTextAsync(path, "window.OTC_DATA=[];");
+			await Assert.ThrowsExactlyAsync<InvalidDataException>(() => DashboardStore.ReadAsync(path));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[TestMethod]
 	public async Task WriteProducesCompactReadableUnicode()
 	{
 		var path = CreateTemporaryPath();

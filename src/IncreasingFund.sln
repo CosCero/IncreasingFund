@@ -18,6 +18,9 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IncreasingFund.Web", "Incre
 		IncreasingFund.Web\app.js = IncreasingFund.Web\app.js
 		IncreasingFund.Web\data.js = IncreasingFund.Web\data.js
 		IncreasingFund.Web\index.html = IncreasingFund.Web\index.html
+		IncreasingFund.Web\portfolio.js = IncreasingFund.Web\portfolio.js
+		IncreasingFund.Web\portfolio-exchange.js = IncreasingFund.Web\portfolio-exchange.js
+		IncreasingFund.Web\portfolio-otc.js = IncreasingFund.Web\portfolio-otc.js
 		IncreasingFund.Web\styles.css = IncreasingFund.Web\styles.css
 	EndProjectSection
 EndProject

@@ -24,6 +24,13 @@ public sealed class FallbackMarketDataClient(IEnumerable<IMarketDataSource> sour
 					{
 						throw new InvalidDataException($"{source.Name} 仅返回 {series.Count} 条数据。");
 					}
+					for (var i = 0; i < series.Count; i++)
+					{
+						if (series[i].Close <= 0 || (i > 0 && series[i].Date <= series[i - 1].Date))
+						{
+							throw new InvalidDataException($"{source.Name} 行情价格或日期异常：{series[i].Date}");
+						}
+					}
 
 					return new MarketDataResult(source.Name, series);
 				}

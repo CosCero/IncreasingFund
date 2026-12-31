@@ -20,20 +20,23 @@ app.MapGet("/api/probe", async (
 	IHttpClientFactory factory,
 	CancellationToken cancellationToken) =>
 {
-	if (!CodeResolver.IsSafeCode(code))
+	if (!CodeResolver.IsSafeCode(code) || new[] { tencentCode, eastMoneyCode, csIndexCode }
+		.Any(value => !string.IsNullOrWhiteSpace(value) && !CodeResolver.IsSafeCode(value)))
 	{
 		return Results.BadRequest(new { error = "代码只能包含字母、数字、点、下划线和连字符。" });
 	}
 
 	var resolved = CodeResolver.Resolve(code, market ?? "cn");
-	var startDate = DateOnly.TryParse(start, out var parsedStart)
-		? parsedStart
-		: DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-5));
+	var startDate = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-5));
+	if (!string.IsNullOrEmpty(start) && !DateOnly.TryParseExact(start, "yyyy-MM-dd", out startDate))
+	{
+		return Results.BadRequest(new { error = "开始日期格式应为 yyyy-MM-dd。" });
+	}
 	var request = new MarketDataRequest(
 		resolved.Market,
-		CodeResolver.SafeOverride(tencentCode) ?? resolved.Tencent,
-		CodeResolver.SafeOverride(eastMoneyCode) ?? resolved.EastMoney,
-		CodeResolver.SafeOverride(csIndexCode) ?? resolved.CsIndex,
+		string.IsNullOrWhiteSpace(tencentCode) ? resolved.Tencent : tencentCode,
+		string.IsNullOrWhiteSpace(eastMoneyCode) ? resolved.EastMoney : eastMoneyCode,
+		string.IsNullOrWhiteSpace(csIndexCode) ? resolved.CsIndex : csIndexCode,
 		startDate,
 		DateOnly.FromDateTime(DateTime.UtcNow));
 	var client = factory.CreateClient("market");
@@ -68,6 +71,7 @@ static async Task<object> ProbeAsync(
 		{
 			source = source.Name,
 			success = filtered.Length >= 2,
+			error = filtered.Length < 2 ? "所选区间不足两个交易日。" : null,
 			skipped = false,
 			elapsedMs = (int)(DateTimeOffset.UtcNow - started).TotalMilliseconds,
 			count = filtered.Length,
@@ -108,19 +112,16 @@ internal static partial class CodeResolver
 
 	public static bool IsSafeCode(string? value) => value is not null && SafeCodeRegex().IsMatch(value);
 
-	public static string? SafeOverride(string? value) =>
-		string.IsNullOrWhiteSpace(value) ? null : IsSafeCode(value) ? value : null;
-
 	public static ResolvedCode Resolve(string rawCode, string rawMarket)
 	{
 		var code = rawCode.Trim().ToUpperInvariant();
 		var market = rawMarket.Trim().ToLowerInvariant();
-		if (code.StartsWith('H') && code.Length > 1)
+		if (market == "cn" && code.StartsWith('H') && code.Length > 1)
 		{
 			return new ResolvedCode("cn", $"cs{code}", $"2.{code}", code);
 		}
 
-		if (code.Length == 6 && code.All(char.IsAsciiDigit))
+		if (market == "cn" && code.Length == 6 && code.All(char.IsAsciiDigit))
 		{
 			var isSh = code.StartsWith("000", StringComparison.Ordinal)
 				|| code.StartsWith('5')
@@ -133,7 +134,7 @@ internal static partial class CodeResolver
 		{
 			"hk" => new ResolvedCode("hk", $"hk{code}", $"100.{code}", null),
 			"us" => new ResolvedCode("us", $"us{code}", $"100.{code}", null),
-			_ => new ResolvedCode("cn", code.ToLowerInvariant(), code, code.StartsWith('H') ? code : null)
+			_ => new ResolvedCode("cn", code.ToLowerInvariant(), code, null)
 		};
 	}
 }
