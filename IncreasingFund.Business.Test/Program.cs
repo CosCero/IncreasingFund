@@ -1,10 +1,11 @@
 using IncreasingFund.Business;
 
-var tests = new (string Name, Action Run)[]
+var tests = new (string Name, Func<Task> Run)[]
 {
-    ("PercentChange rounds percentage", TestPercentChange),
-    ("Snapshot computes returns and tiers", TestSnapshot),
-    ("Short history has no period return", TestShortHistory)
+    ("PercentChange rounds percentage", () => RunSync(TestPercentChange)),
+    ("Snapshot computes returns and tiers", () => RunSync(TestSnapshot)),
+    ("Short history has no period return", () => RunSync(TestShortHistory)),
+    ("Dashboard store accepts trailing newline", TestDashboardStore)
 };
 
 var failures = 0;
@@ -12,7 +13,7 @@ foreach (var test in tests)
 {
     try
     {
-        test.Run();
+        await test.Run();
         Console.WriteLine($"PASS {test.Name}");
     }
     catch (Exception exception)
@@ -57,6 +58,28 @@ static void TestShortHistory()
     };
 
     True(MarketCalculator.PeriodReturn(series, 22) is null, "Expected no return for short history.");
+}
+
+static async Task TestDashboardStore()
+{
+    var path = Path.Combine(Path.GetTempPath(), $"increasing-fund-{Guid.NewGuid():N}.js");
+    try
+    {
+        await File.WriteAllTextAsync(path, "window.MARKET_DATA={\"updatedAt\":\"2026-12-31T00:00:00+00:00\",\"source\":\"test\",\"markets\":[]};\n");
+        var result = await DashboardStore.ReadAsync(path);
+        True(result is not null, "Expected dashboard data.");
+        Equal("test", result!.Source);
+    }
+    finally
+    {
+        File.Delete(path);
+    }
+}
+
+static Task RunSync(Action action)
+{
+    action();
+    return Task.CompletedTask;
 }
 
 static void Equal<T>(T expected, T actual) where T : notnull

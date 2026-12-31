@@ -25,7 +25,8 @@ public static class DashboardStore
             return null;
         }
 
-        return JsonSerializer.Deserialize<MarketDashboard>(content[prefix.Length..].TrimEnd(';'), JsonOptions);
+        var json = content[prefix.Length..].Trim().TrimEnd(';');
+        return JsonSerializer.Deserialize<MarketDashboard>(json, JsonOptions);
     }
 
     public static async Task WriteAsync(
