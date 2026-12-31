@@ -168,15 +168,30 @@
 		});
 	}
 
+	function assetSummary(series) {
+		const first = selectedRange ? series.at(-(selectedRange + 1)) : series[0];
+		const last = series.at(-1);
+		const ratio = last.close / first.close;
+		return `${first.date} → ${last.date} · 区间收益 ${formatPercent((ratio - 1) * 100)} · 期末净值 ${ratio.toFixed(3)}（起点 1）`;
+	}
+
+	// Stack the alternatives in one grid cell so switching never changes the header height.
+	function assetText(id, format) {
+		document.getElementById(id).replaceChildren(...selectedMarket.items.map(item => {
+			const text = document.createElement("span");
+			text.textContent = format(item);
+			if (item !== selectedMarket.item) text.style.visibility = "hidden";
+			return text;
+		}));
+	}
+
 	function renderChart() {
 		const host = document.getElementById("chart");
 		host.replaceChildren();
 		const series = selectedRange ? selectedMarket.series.slice(-(selectedRange + 1)) : selectedMarket.series;
 		if (selectedMarket.asset) {
-			const first = series[0], last = series.at(-1);
-			const change = (last.close / first.close - 1) * 100;
-			document.getElementById("dialogMeta").textContent =
-				`${first.date} → ${last.date} · 区间收益 ${formatPercent(change)} · 期末净值 ${(last.close / first.close).toFixed(3)}（起点 1）`;
+			const last = series.at(-1);
+			assetText("dialogMeta", item => assetSummary(item.series));
 			const metrics = document.getElementById("returnMetrics");
 			metrics.replaceChildren();
 			for (const [label, days] of [["近1月", 22], ["近6月", 126], ["近1年", 252], ["回测区间", 0]]) {
@@ -233,9 +248,9 @@
 					option.classList.toggle("active", option === button);
 					option.setAttribute("aria-pressed", String(option === button));
 				}
-				selectedMarket = { asset: true, market: "cn", series: item.series };
+				selectedMarket = { asset: true, market: "cn", series: item.series, item, items };
 				document.getElementById("dialogSymbol").textContent = document.getElementById("portfolioTitle").textContent;
-				document.getElementById("dialogTitle").textContent = item.title;
+				assetText("dialogTitle", option => option.title);
 				setRange(selectedRange);
 			};
 			return button;

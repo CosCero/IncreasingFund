@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="description" content="全球主要市场最近收盘表现与对应 ETF 参考买点。">
+	<meta name="description" content="全球市场行情、ETF 参考买点及场内与场外永久投资组合回测和调仓回顾。">
 	<title>Increasing Fund · 全球大盘</title>
 	<script>
 		document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -19,7 +19,7 @@
 	<header class="site-header">
 		<a class="brand" href="./" aria-label="Increasing Fund 首页">
 			<span class="brand-mark" aria-hidden="true">IF</span>
-			<span><strong>Increasing Fund</strong><small>Global market monitor</small></span>
+			<span><strong>Increasing Fund</strong><small>Markets &amp; Portfolios</small></span>
 		</a>
 		<div class="status" aria-live="polite">
 			<span class="status-dot"></span>
@@ -136,14 +136,14 @@
 						<summary>完整调仓记录</summary>
 						<p class="disclaimer">初始 10,000 元 · 各类依次显示操作前金额、买卖金额、操作后金额（元）。股票含两项持仓的净变动，明细见日期下方。金额四舍五入可能相差几分。</p>
 						<table>
-							<thead><tr><th>日期 / 操作</th><th>总资产</th><th>股票</th><th>黄金</th><th>债券</th><th>现金</th></tr></thead>
+							<thead><tr><th>日期 / 操作</th><th>总资产</th><th>股票</th><th>黄金</th><th>长期国债</th><th>现金</th></tr></thead>
 							<tbody id="trades"></tbody>
 						</table>
 					</details>
 				</section>
 				<div class="tables">
 					<section class="panel"><h2>年度收益</h2>
-						<table><thead><tr><th>年份</th><th>组合</th><th>股票</th><th>黄金</th><th>债券</th><th>现金</th></tr></thead><tbody id="years"></tbody></table>
+						<table><thead><tr><th>年份</th><th>组合</th><th>股票</th><th>黄金</th><th>长期国债</th><th>现金</th></tr></thead><tbody id="years"></tbody></table>
 						<p class="disclaimer">首末年按所选区间统计。股票按实际持仓计算。</p>
 					</section>
 					<section class="panel"><h2>资产收益贡献</h2>

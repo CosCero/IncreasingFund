@@ -6,7 +6,7 @@
 	const assets = [
 		{ name: "股票", color: "#5089da" },
 		{ name: "黄金", color: "#cc9223" },
-		{ name: "债券", color: "#9874d7" },
+		{ name: "长期国债", color: "#9874d7" },
 		{ name: "现金", color: "#429cb5" }
 	];
 	const percent = value => value == null ? "—" : `${(value * 100).toFixed(2)}%`;
@@ -293,7 +293,7 @@
 			return row;
 		}));
 		byId("method").textContent = (otc
-			? "按基金净值模拟分红再投资，货币基金按万份收益复投。未模拟净值披露延迟、申赎限制和到账时间。"
+			? "长期国债类以 7–10 年国开债基金替代，并非国债。按基金净值模拟分红再投资，货币基金按万份收益复投。未模拟净值披露延迟、申赎限制和到账时间。"
 			: "场内基金按后复权收盘价计算，含溢折价；指数发布前为回溯值。")
 			+ (reinvest.checked ? "" : "红利低波不计现金分红。") + (sleeve?.description ?? "");
 		const dividendKey = reinvest.checked ? "dividendTotal" : "dividend";
@@ -303,7 +303,7 @@
 			byId("allocations").children[i].onclick = () => {
 				const items = [{
 					name: i === 0 ? "股票合计" : asset.name,
-					title: `${asset.name} · ${instruments[i]}`,
+					title: otc && i === 0 ? "股票 · 纳指（160213）15% + 红利低波（007466）10%" : `${asset.name} · ${instruments[i]}`,
 					series: result.curve.map(day => ({ date: day.date, close: day.prices[i] }))
 				}];
 				if (i === 0) {

@@ -67,7 +67,7 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 37px); letter-spacing: -.04em; }
 .region-pill { padding: 5px 8px; border-radius: 999px; color: var(--muted); background: rgba(255,255,255,.045); font-size: 10px; }
 .card-price-row { margin-top: 25px; align-items: end; }
 .price { font-size: clamp(24px, 3vw, 32px); font-weight: 750; letter-spacing: -.035em; }
-.change { padding: 5px 8px; border-radius: 8px; font-size: 12px; font-weight: 750; }
+.market-card .change { padding: 5px 8px; border-radius: 8px; font-size: 12px; font-weight: 750; }
 .trend-green { color: var(--green); background: var(--green-soft); }
 .trend-red { color: var(--red); background: var(--red-soft); }
 .sparkline { width: 100%; height: 40px; margin-top: 17px; }
@@ -80,6 +80,10 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 37px); letter-spacing: -.04em; }
 .dialog-header, .buy-heading { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
 .dialog-header h2 { margin: 0; font-size: 30px; letter-spacing: -.035em; }
 .dialog-meta { margin: 7px 0 0; color: var(--muted); }
+.dialog-header > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#dialogTitle, #dialogMeta { display: grid; grid-template-columns: minmax(0, 1fr); }
+#dialogTitle > span, #dialogMeta > span { grid-area: 1 / 1; }
+#dialogTitle:has(span) { font-size: 18px; }
 .icon-button { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 50%; color: var(--text); background: transparent; cursor: pointer; font-size: 24px; line-height: 1; }
 .range-controls:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px; margin: 28px 0 14px; padding: 4px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 10px; }
 .range-controls button:disabled { opacity: .5; cursor: default; }
@@ -150,11 +154,11 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 #timeline button:is(:hover, [aria-pressed=true])::after, #curve button:is(:hover, [aria-pressed=true])::before { background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 #timeline button:focus-visible { outline-offset: -2px; }
 #stepTotal, #stepNote { color: var(--muted); line-height: 1.7; }
-.change { padding: 13px; background: var(--surface-raised); border-radius: 10px; }
-.change strong { display: inline; font-size: 14px; }
-.change b { display: block; margin-top: 7px; font-size: 16px; }
-.change p { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin: 12px 0 5px; color: var(--muted); font-size: 12px; }
-.change p span { color: var(--text); }
+.review .change { padding: 13px; background: var(--surface-raised); border-radius: 10px; }
+.review .change strong { display: inline; font-size: 14px; }
+.review .change b { display: block; margin-top: 7px; font-size: 16px; }
+.review .change p { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin: 12px 0 5px; color: var(--muted); font-size: 12px; }
+.review .change p span { color: var(--text); }
 .track { background: var(--line); height: 7px; border-radius: 5px; overflow: hidden; }
 .track i { display: block; height: 100%; transition: width .45s ease; background: var(--dot); }
 .ledger { display: block; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 12px; }
@@ -189,8 +193,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 	.panel { padding: 13px; }
 	#curve svg { height: 190px; }
 	#curve button[aria-pressed=true]::after { height: 181px; }
-	.change { padding: 10px; }
-	.change b { font-size: 14px; }
+	.review .change { padding: 10px; }
+	.review .change b { font-size: 14px; }
 	#views button { flex: 1 0 40%; }
 	.hero-copy { font-size: 14px; }
 	.market-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }

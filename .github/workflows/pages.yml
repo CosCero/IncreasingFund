@@ -7,8 +7,7 @@ on:
       - "src/**"
       - ".github/workflows/pages.yml"
   schedule:
-    - cron: "30 9 * * 1-5"
-    - cron: "30 13 * * 1-5"
+    - cron: "30 9,13 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -34,13 +33,14 @@ jobs:
       - name: Build
         run: dotnet build src/IncreasingFund.sln --configuration Release
       - name: Test
-        run: dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
-      - name: Refresh market data
-        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
-      - name: Refresh exchange portfolio history
-        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-exchange src/IncreasingFund.Web/portfolio-exchange.js
-      - name: Refresh OTC portfolio history
-        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-otc src/IncreasingFund.Web/portfolio-otc.js
+        run: dotnet test src/IncreasingFund.Tests -c Release --no-build
+      - name: Refresh market and portfolio data
+        working-directory: src
+        run: |
+          dotnet run --project IncreasingFund.Updater -c Release --no-build -- IncreasingFund.Web/data.js
+          for market in exchange otc; do
+            dotnet run --project IncreasingFund.Updater -c Release --no-build -- "--portfolio-$market" "IncreasingFund.Web/portfolio-$market.js"
+          done
       - name: Persist last successful market data
         run: |
           git config user.name github-actions
