@@ -68,7 +68,7 @@ static async Task TestSourceFallback()
 
     Equal("fallback", result.Source);
     Equal(2, result.Series.Count);
-    Equal(1, primary.CallCount);
+    Equal(2, primary.CallCount);
     Equal(1, fallback.CallCount);
 }
 
@@ -85,7 +85,7 @@ static async Task TestAllSourcesFail()
     }
     catch (AggregateException exception)
     {
-        Equal(2, exception.InnerExceptions.Count);
+        Equal(4, exception.InnerExceptions.Count);
     }
 }
 
