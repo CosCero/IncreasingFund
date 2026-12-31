@@ -7,53 +7,53 @@ namespace IncreasingFund.Tests;
 [TestClass]
 public sealed class FallbackMarketDataClientTests
 {
-    [TestMethod]
-    public async Task GetDailySeriesFallsBackToSecondSource()
-    {
-        var expected = new[]
-        {
-            new PricePoint(new DateOnly(2026, 1, 1), 100m),
-            new PricePoint(new DateOnly(2026, 1, 2), 101m)
-        };
-        var primary = new StubMarketDataSource("primary", _ => throw new HttpRequestException("offline"));
-        var fallback = new StubMarketDataSource("fallback", _ => expected);
-        var client = new FallbackMarketDataClient([primary, fallback]);
+	[TestMethod]
+	public async Task GetDailySeriesFallsBackToSecondSource()
+	{
+		var expected = new[]
+		{
+			new PricePoint(new DateOnly(2026, 1, 1), 100m),
+			new PricePoint(new DateOnly(2026, 1, 2), 101m)
+		};
+		var primary = new StubMarketDataSource("primary", _ => throw new HttpRequestException("offline"));
+		var fallback = new StubMarketDataSource("fallback", _ => expected);
+		var client = new FallbackMarketDataClient([primary, fallback]);
 
-        var result = await client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"));
+		var result = await client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"));
 
-        Assert.AreEqual("fallback", result.Source);
-        Assert.HasCount(2, result.Series);
-        Assert.AreEqual(2, primary.CallCount);
-        Assert.AreEqual(1, fallback.CallCount);
-    }
+		Assert.AreEqual("fallback", result.Source);
+		Assert.HasCount(2, result.Series);
+		Assert.AreEqual(2, primary.CallCount);
+		Assert.AreEqual(1, fallback.CallCount);
+	}
 
-    [TestMethod]
-    public async Task GetDailySeriesReportsAllSourceFailures()
-    {
-        var first = new StubMarketDataSource("first", _ => throw new HttpRequestException("offline"));
-        var second = new StubMarketDataSource("second", _ => Array.Empty<PricePoint>());
-        var client = new FallbackMarketDataClient([first, second]);
+	[TestMethod]
+	public async Task GetDailySeriesReportsAllSourceFailures()
+	{
+		var first = new StubMarketDataSource("first", _ => throw new HttpRequestException("offline"));
+		var second = new StubMarketDataSource("second", _ => Array.Empty<PricePoint>());
+		var client = new FallbackMarketDataClient([first, second]);
 
-        var exception = await Assert.ThrowsExactlyAsync<AggregateException>(
-            () => client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test")));
+		var exception = await Assert.ThrowsExactlyAsync<AggregateException>(
+			() => client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test")));
 
-        Assert.HasCount(4, exception.InnerExceptions);
-    }
+		Assert.HasCount(4, exception.InnerExceptions);
+	}
 
-    private sealed class StubMarketDataSource(
-        string name,
-        Func<MarketDataRequest, IReadOnlyList<PricePoint>> handler) : IMarketDataSource
-    {
-        public string Name => name;
+	private sealed class StubMarketDataSource(
+		string name,
+		Func<MarketDataRequest, IReadOnlyList<PricePoint>> handler) : IMarketDataSource
+	{
+		public string Name => name;
 
-        public int CallCount { get; private set; }
+		public int CallCount { get; private set; }
 
-        public Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
-            MarketDataRequest request,
-            CancellationToken cancellationToken = default)
-        {
-            CallCount++;
-            return Task.FromResult(handler(request));
-        }
-    }
+		public Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
+			MarketDataRequest request,
+			CancellationToken cancellationToken = default)
+		{
+			CallCount++;
+			return Task.FromResult(handler(request));
+		}
+	}
 }
