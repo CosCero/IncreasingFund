@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="全球主要市场最近收盘表现与对应 ETF 参考买点。">
+  <title>Increasing Fund · 全球大盘</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1917'/%3E%3Cpath d='M15 42 27 30l9 7 14-18' fill='none' stroke='%2338d996' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Increasing Fund 首页">
+      <span class="brand-mark" aria-hidden="true">IF</span>
+      <span><strong>Increasing Fund</strong><small>Global market monitor</small></span>
+    </a>
+    <div class="status" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="updatedAt">正在读取数据</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="pageTitle">
+      <div>
+        <p class="eyebrow">MARKET PULSE</p>
+        <h1 id="pageTitle">全球大盘表现</h1>
+        <p class="hero-copy">快速浏览主要市场最近收盘表现。点击任意卡片查看大图、区间涨跌与对应 ETF 参考买点。</p>
+      </div>
+      <div class="market-summary" aria-label="市场摘要">
+        <div><span>上涨</span><strong id="advancers">—</strong></div>
+        <div><span>下跌</span><strong id="decliners">—</strong></div>
+        <div><span>最强市场</span><strong id="leader">—</strong></div>
+      </div>
+    </section>
+
+    <div class="notice" role="note">
+      <span aria-hidden="true">●</span>
+      A股/港股按最近收盘，美股按美东收盘；行情为定时更新的日线快照，并非实时行情。
+    </div>
+
+    <section id="marketGroups" class="market-groups" aria-label="全球市场列表"></section>
+  </main>
+
+  <dialog id="marketDialog" class="market-dialog" aria-labelledby="dialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div>
+          <p id="dialogSymbol" class="eyebrow"></p>
+          <h2 id="dialogTitle"></h2>
+          <p id="dialogMeta" class="dialog-meta"></p>
+        </div>
+        <button id="dialogClose" class="icon-button" type="button" aria-label="关闭详情">×</button>
+      </header>
+      <div id="rangeControls" class="range-controls" aria-label="走势图时间范围">
+        <button type="button" data-range="126">6个月</button>
+        <button type="button" data-range="252" class="active">1年</button>
+        <button type="button" data-range="1250">5年</button>
+      </div>
+      <div id="chart" class="chart" role="img" aria-label="历史收盘走势图"></div>
+      <dl id="returnMetrics" class="return-metrics"></dl>
+      <section class="buy-panel" aria-labelledby="buyTitle">
+        <div class="buy-heading">
+          <div>
+            <p class="eyebrow">REFERENCE LEVELS</p>
+            <h3 id="buyTitle">ETF 参考买点</h3>
+          </div>
+          <p id="etfMeta"></p>
+        </div>
+        <div id="buyTiers" class="buy-tiers"></div>
+        <p class="disclaimer">参考价按历史指数分位与当前 ETF 价格等比例折算，未考虑溢价、汇率、跟踪误差和费用，不构成投资建议。</p>
+      </section>
+    </div>
+  </dialog>
+
+  <footer>
+    <span>Increasing Fund</span>
+    <span id="source">数据来源：—</span>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
