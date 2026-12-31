@@ -1,4 +1,4 @@
-namespace IncreasingFund.Business;
+namespace IncreasingFund.Domain.Models;
 
 public sealed record MarketDefinition(
     string Key,

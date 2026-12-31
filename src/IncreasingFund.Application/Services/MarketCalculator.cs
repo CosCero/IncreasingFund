@@ -1,4 +1,6 @@
-namespace IncreasingFund.Business;
+using IncreasingFund.Domain.Models;
+
+namespace IncreasingFund.Application.Services;
 
 public static class MarketCalculator
 {

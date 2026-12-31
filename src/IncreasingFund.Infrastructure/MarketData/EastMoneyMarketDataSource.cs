@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
+using IncreasingFund.Application.Abstractions;
+using IncreasingFund.Domain.Models;
 
-namespace IncreasingFund.Business;
+namespace IncreasingFund.Infrastructure.MarketData;
 
 public sealed class EastMoneyMarketDataSource(HttpClient httpClient) : IMarketDataSource
 {

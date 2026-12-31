@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IncreasingFund.Application\IncreasingFund.Application.csproj" />
+    <ProjectReference Include="..\IncreasingFund.Domain\IncreasingFund.Domain.csproj" />
+    <ProjectReference Include="..\IncreasingFund.Infrastructure\IncreasingFund.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

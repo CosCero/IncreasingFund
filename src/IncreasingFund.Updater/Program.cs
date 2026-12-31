@@ -1,8 +1,12 @@
-using IncreasingFund.Business;
+using IncreasingFund.Application.Services;
+using IncreasingFund.Domain.Models;
+using IncreasingFund.Infrastructure.MarketData;
+using IncreasingFund.Infrastructure.Persistence;
+using IncreasingFund.Updater.Configuration;
 
 var outputPath = args.Length > 0
     ? Path.GetFullPath(args[0])
-    : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "site", "data.js"));
+    : Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "src", "IncreasingFund.Web", "data.js"));
 
 using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
 var client = new FallbackMarketDataClient(

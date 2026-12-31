@@ -1,13 +1,17 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Unicode;
+using IncreasingFund.Domain.Models;
 
-namespace IncreasingFund.Business;
+namespace IncreasingFund.Infrastructure.Persistence;
 
 public static class DashboardStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         WriteIndented = false,
+        Encoder = JavaScriptEncoder.Create(UnicodeRanges.All),
         NumberHandling = JsonNumberHandling.Strict
     };
 

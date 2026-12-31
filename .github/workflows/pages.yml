@@ -4,9 +4,7 @@ on:
   push:
     branches: [master]
     paths:
-      - "IncreasingFund.Business/**"
-      - "IncreasingFund.Business.Test/**"
-      - "site/**"
+      - "src/**"
       - ".github/workflows/pages.yml"
   schedule:
     - cron: "30 9 * * 1-5"
@@ -34,21 +32,23 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - name: Build
-        run: dotnet build IncreasingFund.sln --configuration Release
-      - name: Test calculations
-        run: dotnet run --project IncreasingFund.Business.Test/IncreasingFund.Business.Test.csproj --configuration Release --no-build
+        run: dotnet build src/IncreasingFund.sln --configuration Release
+      - name: Test
+        run: dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
       - name: Refresh market data
-        run: dotnet run --project IncreasingFund.Business/IncreasingFund.Business.csproj --configuration Release --no-build -- site/data.js
+        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
       - name: Persist last successful market data
         run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add site/data.js
-          git diff --cached --quiet || git commit -m "data $(date +%F)"
-          git push
+          git add src/IncreasingFund.Web/data.js
+          if ! git diff --cached --quiet; then
+            git commit -m "data $(date +%F) [skip ci]"
+            git push
+          fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: src/IncreasingFund.Web
       - id: deployment
         uses: actions/deploy-pages@v5

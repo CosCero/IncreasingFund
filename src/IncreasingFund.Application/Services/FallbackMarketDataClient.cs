@@ -1,4 +1,7 @@
-namespace IncreasingFund.Business;
+using IncreasingFund.Application.Abstractions;
+using IncreasingFund.Domain.Models;
+
+namespace IncreasingFund.Application.Services;
 
 public sealed class FallbackMarketDataClient(IEnumerable<IMarketDataSource> sources)
 {
