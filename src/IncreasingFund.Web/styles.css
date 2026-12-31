@@ -121,7 +121,7 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 .allocations button::after { content: "查看详情 ↗"; display: block; color: var(--accent); margin-top: 8px; font-size: 12px; }
 .allocations button:disabled { opacity: .6; cursor: default; }
 .allocations strong { display: block; font-size: 19px; margin-top: 5px; }
-.allocations button::before, #legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); margin-right: 6px; }
+.allocations button::before, .change strong::before, #legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); margin-right: 6px; }
 .coverage { display: grid; gap: 4px; font-size: 14px; }
 #coverage, .notes, #legend { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .notes h2 { color: var(--text); }
@@ -135,8 +135,40 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 .tables table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: right; font-size: 12px; }
 .tables :is(th, td) { border-bottom: 1px solid var(--line); padding: 9px 4px; }
 .tables :is(th, td):first-child { text-align: left; }
-#views { margin: 0 0 22px; }
-#curve { position: relative; margin: 0 4px 15px 40px; min-height: 0; padding: 0; background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%; }
+.review { margin-top: 14px; font-variant-numeric: tabular-nums; }
+.review-header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.review-header h2 { margin: 0; }
+.review button:disabled { opacity: .45; cursor: default; }
+#playSteps { color: var(--accent); background: var(--surface-raised); }
+#timeline { position: relative; display: flex; overflow-x: auto; gap: 6px; padding: 8px 0; margin: 12px 0; scrollbar-width: thin; }
+#timeline button { position: relative; flex: 1 0 96px; padding: 22px 4px 6px; background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 12px; }
+#timeline button::before { content: ""; position: absolute; top: 9px; left: -3px; right: -3px; height: 2px; background: var(--line); }
+#timeline button:first-child::before { left: 50%; }
+#timeline button:last-child::before { right: 50%; }
+#timeline button::after, #curve button::before { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; left: 50%; top: 10px; transform: translate(-50%, -50%); background: var(--muted); border: 2px solid var(--surface); }
+#timeline button:is(:hover, [aria-pressed=true]) { color: var(--accent); font-weight: 700; }
+#timeline button:is(:hover, [aria-pressed=true])::after, #curve button:is(:hover, [aria-pressed=true])::before { background: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+#timeline button:focus-visible { outline-offset: -2px; }
+#stepTotal, #stepNote { color: var(--muted); line-height: 1.7; }
+.change { padding: 13px; background: var(--surface-raised); border-radius: 10px; }
+.change strong { display: inline; font-size: 14px; }
+.change b { display: block; margin-top: 7px; font-size: 16px; }
+.change p { display: flex; flex-wrap: wrap; gap: 4px; justify-content: space-between; margin: 12px 0 5px; color: var(--muted); font-size: 12px; }
+.change p span { color: var(--text); }
+.track { background: var(--line); height: 7px; border-radius: 5px; overflow: hidden; }
+.track i { display: block; height: 100%; transition: width .45s ease; background: var(--dot); }
+.ledger { display: block; overflow-x: auto; border-top: 1px solid var(--line); padding-top: 12px; }
+.ledger summary { color: var(--accent); cursor: pointer; font-weight: 700; }
+#tradeCount { color: var(--muted); font-size: 13px; }
+#trades span, #trades strong { display: block; line-height: 1.7; }
+#trades span { color: var(--muted); }
+.review .buy { color: var(--red); }
+.review .sell { color: var(--green); }
+#trades td[colspan] { color: var(--muted); white-space: normal; background: var(--surface-raised); }
+#views { margin: 0 0 28px; }
+#curve { position: relative; margin: 0 10px 15px 44px; min-height: 0; padding: 0; background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%; }
+#curve button { position: absolute; top: -10px; transform: translateX(-50%); width: 20px; height: 20px; background: transparent; border: none; cursor: pointer; }
+#curve button[aria-pressed=true]::after { content: ""; position: absolute; left: 50%; top: 19px; height: 231px; border-left: 1px dashed var(--accent); pointer-events: none; }
 #curve span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); color: var(--muted); font-size: 11px; }
 #curve svg { height: 240px; cursor: crosshair; }
 @media (max-width: 900px) {
@@ -156,6 +188,10 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px
 	.hero { padding: 25px 0 20px; gap: 14px; }
 	.panel { padding: 13px; }
 	#curve svg { height: 190px; }
+	#curve button[aria-pressed=true]::after { height: 181px; }
+	.change { padding: 10px; }
+	.change b { font-size: 14px; }
+	#views button { flex: 1 0 40%; }
 	.hero-copy { font-size: 14px; }
 	.market-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.market-summary div { padding: 14px 10px; }

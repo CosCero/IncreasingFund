@@ -3,6 +3,12 @@ using IncreasingFund.Application.Abstractions;
 using IncreasingFund.Domain.Models;
 using IncreasingFund.Infrastructure.MarketData;
 
+if (args is ["--rotation"])
+{
+	await RotationBacktest.RunAsync();
+	return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls("http://127.0.0.1:5188");
 builder.Services.AddHttpClient("market", client => client.Timeout = TimeSpan.FromSeconds(30));

@@ -94,13 +94,16 @@
 				</dl>
 				<div class="analysis">
 					<section class="panel">
-						<h2>历史净值走势</h2>
+						<h2>组合走势</h2>
 						<div class="range-controls" id="views">
 							<button class="active" type="button" aria-pressed="true">组合净值</button>
 							<button type="button" aria-pressed="false">资产对比</button>
+							<button type="button" aria-pressed="false">持仓占比</button>
+							<button type="button" aria-pressed="false">资产金额</button>
 						</div>
-						<div id="curve" class="chart" role="img" aria-label="归一化净值，起点为 1"></div>
+						<div id="curve" class="chart" role="group"></div>
 						<div id="legend" aria-live="polite"></div>
+						<p class="disclaimer" id="chartHint"></p>
 					</section>
 					<section class="panel notes">
 						<h2>组合标的</h2>
@@ -109,6 +112,35 @@
 						<p class="disclaimer">未扣交易税费、滑点。历史表现不代表未来收益。</p>
 					</section>
 				</div>
+				<section class="panel review">
+					<div class="review-header">
+						<h2>调仓回顾 <span id="tradeCount"></span></h2>
+						<div class="controls">
+							<button id="previousStep" type="button">上一次</button>
+							<button id="playSteps" type="button">播放</button>
+							<button id="nextStep" type="button">下一次</button>
+						</div>
+					</div>
+					<div id="timeline" role="group" aria-label="建仓、调仓和期末节点"></div>
+					<div class="review-header" aria-live="polite"><strong id="stepTitle"></strong><span id="stepTotal"></span></div>
+					<div id="changes" class="allocations"></div>
+					<template id="changeCard">
+						<div class="change">
+							<strong></strong><b></b>
+							<p>操作前 <span></span></p><div class="track"><i></i></div>
+							<p>操作后 <span></span></p><div class="track"><i></i></div>
+						</div>
+					</template>
+					<p id="stepNote"></p>
+					<details class="tables ledger">
+						<summary>完整调仓记录</summary>
+						<p class="disclaimer">初始 10,000 元 · 各类依次显示操作前金额、买卖金额、操作后金额（元）。股票含两项持仓的净变动，明细见日期下方。金额四舍五入可能相差几分。</p>
+						<table>
+							<thead><tr><th>日期 / 操作</th><th>总资产</th><th>股票</th><th>黄金</th><th>债券</th><th>现金</th></tr></thead>
+							<tbody id="trades"></tbody>
+						</table>
+					</details>
+				</section>
 				<div class="tables">
 					<section class="panel"><h2>年度收益</h2>
 						<table><thead><tr><th>年份</th><th>组合</th><th>股票</th><th>黄金</th><th>债券</th><th>现金</th></tr></thead><tbody id="years"></tbody></table>
