@@ -54,8 +54,8 @@ h1 { margin: 0; max-width: 760px; font-size: clamp(42px, 7vw, 76px); line-height
 .card-price-row { margin-top: 25px; align-items: end; }
 .price { font-size: clamp(24px, 3vw, 32px); font-weight: 750; letter-spacing: -.035em; }
 .change { padding: 5px 8px; border-radius: 8px; font-size: 12px; font-weight: 750; }
-.positive { color: var(--green); background: var(--green-soft); }
-.negative { color: var(--red); background: var(--red-soft); }
+.trend-green { color: var(--green); background: var(--green-soft); }
+.trend-red { color: var(--red); background: var(--red-soft); }
 .sparkline { width: 100%; height: 40px; margin-top: 17px; }
 .card-footer { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 10px; }
 .market-dialog { width: min(920px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 24px; color: var(--text); background: #101620; box-shadow: 0 30px 100px rgba(0,0,0,.6); }

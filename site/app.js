@@ -9,10 +9,10 @@
 
   const groups = ["A股", "港股", "美股", "亚太与欧洲"];
   const groupLabels = {
-    "A股": "Mainland China",
-    "港股": "Hong Kong",
-    "美股": "United States",
-    "亚太与欧洲": "Asia Pacific & Europe"
+    "A股": "红涨绿跌 · Mainland China",
+    "港股": "绿涨红跌 · Hong Kong",
+    "美股": "绿涨红跌 · United States",
+    "亚太与欧洲": "沪深场内 ETF · 红涨绿跌"
   };
   const dialog = document.getElementById("marketDialog");
   let selectedMarket = null;
@@ -20,7 +20,16 @@
 
   const formatNumber = value => new Intl.NumberFormat("zh-CN", { maximumFractionDigits: value < 10 ? 3 : 2 }).format(value);
   const formatPercent = value => value == null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
-  const directionClass = value => value >= 0 ? "positive" : "negative";
+  const trendClass = (value, market) => {
+    const usesMainlandColors = market === "cn";
+    const useRed = value >= 0 ? usesMainlandColors : !usesMainlandColors;
+    return useRed ? "trend-red" : "trend-green";
+  };
+
+  const trendColor = (isGain, market) => {
+    const usesMainlandColors = market === "cn";
+    return isGain === usesMainlandColors ? "#ff6b72" : "#38d996";
+  };
 
   function svgElement(name, attributes = {}) {
     const element = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -47,7 +56,7 @@
     svg.append(svgElement("path", {
       d: linePath(points, 240, 40),
       fill: "none",
-      stroke: market.changePercent >= 0 ? "#38d996" : "#ff6b72",
+      stroke: trendColor(market.changePercent >= 0, market.market),
       "stroke-width": "2",
       "stroke-linecap": "round",
       "stroke-linejoin": "round"
@@ -81,7 +90,7 @@
     price.className = "price";
     price.textContent = formatNumber(market.price);
     const change = document.createElement("span");
-    change.className = `change ${directionClass(market.changePercent)}`;
+    change.className = `change ${trendClass(market.changePercent, market.market)}`;
     change.textContent = formatPercent(market.changePercent);
     priceRow.append(price, change);
 
@@ -125,7 +134,7 @@
     const series = selectedMarket.series.slice(-selectedRange);
     const svg = svgElement("svg", { viewBox: "0 0 840 270", preserveAspectRatio: "none" });
     const isPositive = series.at(-1).close >= series[0].close;
-    const color = isPositive ? "#38d996" : "#ff6b72";
+    const color = trendColor(isPositive, selectedMarket.market);
     [0, 1, 2, 3].forEach(row => svg.append(svgElement("line", {
       x1: "0", y1: String(20 + row * 70), x2: "840", y2: String(20 + row * 70),
       stroke: "rgba(222,243,234,.09)", "stroke-width": "1"
@@ -137,13 +146,13 @@
     host.append(svg);
   }
 
-  function appendMetric(host, label, value) {
+  function appendMetric(host, label, value, market) {
     const wrapper = document.createElement("div");
     const term = document.createElement("dt");
     term.textContent = label;
     const definition = document.createElement("dd");
     definition.textContent = formatPercent(value);
-    if (value != null) definition.className = directionClass(value);
+    if (value != null) definition.className = trendClass(value, market);
     wrapper.append(term, definition);
     host.append(wrapper);
   }
@@ -157,10 +166,10 @@
     document.querySelectorAll("[data-range]").forEach(button => button.classList.toggle("active", button.dataset.range === "252"));
     const metrics = document.getElementById("returnMetrics");
     metrics.replaceChildren();
-    appendMetric(metrics, "当日", market.changePercent);
-    appendMetric(metrics, "近1月", market.monthReturn);
-    appendMetric(metrics, "近6月", market.sixMonthReturn);
-    appendMetric(metrics, "近1年", market.yearReturn);
+    appendMetric(metrics, "当日", market.changePercent, market.market);
+    appendMetric(metrics, "近1月", market.monthReturn, market.market);
+    appendMetric(metrics, "近6月", market.sixMonthReturn, market.market);
+    appendMetric(metrics, "近1年", market.yearReturn, market.market);
     document.getElementById("etfMeta").textContent = `${market.etfName} · ${market.etfCode} · 当前 ${formatNumber(market.etfPrice)}`;
     const tiers = document.getElementById("buyTiers");
     tiers.replaceChildren();
