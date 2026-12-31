@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using IncreasingFund.Application.Services;
 using IncreasingFund.Infrastructure.MarketData;
@@ -19,12 +18,12 @@ internal static class RotationBacktest
 		}
 
 		using var http = new HttpClient();
-		http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 IncreasingFund/1.0");
-		http.DefaultRequestHeaders.Referrer = new Uri("https://quote.eastmoney.com/");
+		var east = new EastMoneyMarketDataSource(http);
 		var start = days[0].Date;
 		var finish = days[^1].Date;
-		var index = await LoadIndexAsync(http, start, finish);
-		var etf = (await new EastMoneyMarketDataSource(http).GetAdjustedHistoryAsync("0.159915", start, finish))
+		var index = (await east.GetUnadjustedHistoryAsync("0.399006", start, finish))
+			.ToDictionary(point => point.Date, point => point.Close);
+		var etf = (await east.GetAdjustedHistoryAsync("0.159915", start, finish))
 			.ToDictionary(point => point.Date, point => point.Close);
 
 		Console.WriteLine($"场内年度再平衡 {start:yyyy-MM-dd} — {finish:yyyy-MM-dd}，{days.Length} 日");
@@ -55,27 +54,13 @@ internal static class RotationBacktest
 		Task<string> Read(string file) => File.ReadAllTextAsync(Path.Combine("..", "IncreasingFund.Web", file));
 		var html = (await Read("index.html")).Replace("<link rel=\"stylesheet\" href=\"styles.css\">",
 			$"<style>{await Read("styles.css")}</style>");
-		foreach (var file in new[] { "data.js", "portfolio-exchange.js", "portfolio-otc.js", "portfolio.js", "app.js" })
-		{
-			var script = file == "portfolio-exchange.js" ? exchange : await Read(file);
-			html = html.Replace($"<script src=\"{file}\"></script>",
-				$"<script>{script.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase)}</script>");
-		}
+		static string Inline(string script) =>
+			$"<script>{script.Replace("</script", "<\\/script", StringComparison.OrdinalIgnoreCase)}</script>";
+		html = html.Replace("<script src=\"portfolio.js\"></script>",
+			Inline(await Read("data.js")) + Inline(exchange) + Inline(await Read("portfolio-otc.js")) + Inline(await Read("portfolio.js")))
+			.Replace("<script src=\"app.js\"></script>", Inline(await Read("app.js")));
 		await File.WriteAllTextAsync(report, html);
 		Console.WriteLine($"本地报告：{report}");
-	}
-
-	// 信号需要未复权点位，不能使用 ETF 后复权行情接口。
-	private static async Task<Dictionary<DateOnly, decimal>> LoadIndexAsync(HttpClient http, DateOnly start, DateOnly end)
-	{
-		var url = "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=0.399006"
-			+ $"&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=0&beg={start:yyyyMMdd}&end={end:yyyyMMdd}&lmt=10000";
-		await using var stream = await http.GetStreamAsync(url);
-		using var json = await JsonDocument.ParseAsync(stream);
-		return json.RootElement.GetProperty("data").GetProperty("klines").EnumerateArray()
-			.Select(row => row.GetString()!.Split(','))
-			.ToDictionary(fields => DateOnly.ParseExact(fields[0], "yyyy-MM-dd", CultureInfo.InvariantCulture),
-				fields => decimal.Parse(fields[1], CultureInfo.InvariantCulture));
 	}
 
 	private record RotatedDay(PortfolioDay Day, string Holding, string? Signal);

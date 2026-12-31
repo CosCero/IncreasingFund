@@ -46,6 +46,22 @@ public sealed class FallbackMarketDataClientTests
 	}
 
 	[TestMethod]
+	public async Task RejectsOlderAndTruncatedIndexHistoryBeforeReplacingSnapshot()
+	{
+		var start = new DateOnly(2024, 1, 2);
+		var prices = Enumerable.Range(0, 4).Select(i => new PricePoint(start.AddDays(i), 100 + i)).ToArray();
+		var calls = 0;
+		var primary = new StubMarketDataSource("primary", _ => ++calls == 1
+			? [new PricePoint(start.AddDays(-1), 99), .. prices[..2]] : prices[2..]);
+		var fallback = new StubMarketDataSource("fallback", _ => prices[1..]);
+		var result = await new FallbackMarketDataClient([primary, fallback])
+			.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test",
+				MinimumLatestDate: prices[2].Date, MinimumCount: 3));
+		Assert.AreEqual("fallback", result.Source);
+		Assert.AreEqual(prices[^1], result.Series[^1]);
+	}
+
+	[TestMethod]
 	public async Task CallerCancellationStopsRetriesAndFallback()
 	{
 		using var cancellation = new CancellationTokenSource();

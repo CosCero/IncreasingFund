@@ -9,10 +9,15 @@ public sealed class EastMoneyMarketDataSource(HttpClient httpClient) : IMarketDa
 {
 	public string Name => "东方财富";
 
-	public async Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
+	public Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
 		MarketDataRequest request,
 		CancellationToken cancellationToken = default)
-		=> await LoadAsync(request, "fqt=1&end=20500101&lmt=1300", cancellationToken);
+		=> LoadAsync(request, "fqt=1&end=20500101&lmt=1300", cancellationToken);
+
+	public Task<IReadOnlyList<PricePoint>> GetUnadjustedHistoryAsync(
+		string code, DateOnly start, DateOnly end, CancellationToken cancellationToken = default)
+		=> LoadAsync(new MarketDataRequest("cn", "", code),
+			$"fqt=0&beg={start:yyyyMMdd}&end={end:yyyyMMdd}&lmt=10000", cancellationToken);
 
 	public Task<IReadOnlyList<PricePoint>> GetAdjustedHistoryAsync(
 		string code, DateOnly start, DateOnly end, CancellationToken cancellationToken = default)
@@ -34,20 +39,24 @@ public sealed class EastMoneyMarketDataSource(HttpClient httpClient) : IMarketDa
 		response.EnsureSuccessStatusCode();
 		await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 		using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-		var data = document.RootElement.GetProperty("data");
-		if (data.ValueKind is JsonValueKind.Null || !data.TryGetProperty("klines", out var rows))
+		if (document.RootElement.ValueKind != JsonValueKind.Object
+			|| !document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object
+			|| !data.TryGetProperty("klines", out var rows) || rows.ValueKind != JsonValueKind.Array)
 		{
 			throw new InvalidDataException($"东方财富未返回 {request.EastMoneyCode} 的日线数据。");
 		}
 
-		var points = rows.EnumerateArray()
-			.Select(row => row.GetString()!.Split(','))
-			.Where(fields => fields.Length >= 2)
-			.Select(fields => new PricePoint(
-				DateOnly.ParseExact(fields[0], "yyyy-MM-dd", CultureInfo.InvariantCulture),
-				decimal.Parse(fields[1], CultureInfo.InvariantCulture)))
-			.OrderBy(point => point.Date)
-			.ToList();
+		var points = new List<PricePoint>();
+		foreach (var row in rows.EnumerateArray())
+		{
+			if (row.ValueKind != JsonValueKind.String || row.GetString()!.Split(',') is not [var date, var close, ..])
+			{
+				throw new InvalidDataException($"东方财富日线格式异常：{request.EastMoneyCode}");
+			}
+			points.Add(new PricePoint(DateOnly.ParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+				decimal.Parse(close, CultureInfo.InvariantCulture)));
+		}
+		points.Sort((a, b) => a.Date.CompareTo(b.Date));
 
 		TradingDayFilter.RemoveIncompleteDay(points, request.Market, DateTimeOffset.UtcNow);
 		return points;

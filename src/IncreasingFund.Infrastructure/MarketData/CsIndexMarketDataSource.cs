@@ -31,41 +31,39 @@ public sealed class CsIndexMarketDataSource(HttpClient httpClient) : IMarketData
 		response.EnsureSuccessStatusCode();
 		await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
 		using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
-		var data = document.RootElement.GetProperty("data");
-		if (data.ValueKind is not JsonValueKind.Array)
+		if (document.RootElement.ValueKind != JsonValueKind.Object
+			|| !document.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
 		{
 			throw new InvalidDataException($"中证官网未返回 {request.CsIndexCode} 的日线数组。");
 		}
 
-		var points = new List<PricePoint>();
+		var prices = new Dictionary<DateOnly, decimal>();
 		foreach (var item in data.EnumerateArray())
 		{
-			if (!item.TryGetProperty("tradeDate", out var dateElement)
-				|| !item.TryGetProperty("close", out var closeElement)
-				|| !TryReadClose(closeElement, out var close))
+			if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("tradeDate", out var dateElement)
+				|| dateElement.ValueKind != JsonValueKind.String || !item.TryGetProperty("close", out var closeElement))
 			{
-				continue;
+				throw new InvalidDataException($"中证指数 {request.CsIndexCode} 日线格式异常。");
 			}
-
+			if (closeElement.ValueKind == JsonValueKind.Null) continue;
 			var rawDate = dateElement.GetString()?.Replace("-", string.Empty, StringComparison.Ordinal);
-			if (DateOnly.TryParseExact(rawDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+			if (!DateOnly.TryParseExact(rawDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+				|| !TryReadClose(closeElement, out var close) || close <= 0
+				|| (!prices.TryAdd(date, close) && prices[date] != close))
 			{
-				points.Add(new PricePoint(date, close));
+				throw new InvalidDataException($"中证指数 {request.CsIndexCode} 日期或收盘价异常：{rawDate}");
 			}
 		}
 
-		points = points.DistinctBy(point => point.Date).OrderBy(point => point.Date).ToList();
+		var points = prices.OrderBy(pair => pair.Key).Select(pair => new PricePoint(pair.Key, pair.Value)).ToList();
 		TradingDayFilter.RemoveIncompleteDay(points, "cn", DateTimeOffset.UtcNow);
 		return points;
 	}
 
 	private static bool TryReadClose(JsonElement element, out decimal close)
 	{
-		if (element.ValueKind is JsonValueKind.Number && element.TryGetDecimal(out close))
-		{
-			return true;
-		}
-
-		return decimal.TryParse(element.GetString(), NumberStyles.Number, CultureInfo.InvariantCulture, out close);
+		return element.ValueKind == JsonValueKind.Number
+			? element.TryGetDecimal(out close)
+			: decimal.TryParse(element.ToString(), NumberStyles.Number, CultureInfo.InvariantCulture, out close);
 	}
 }

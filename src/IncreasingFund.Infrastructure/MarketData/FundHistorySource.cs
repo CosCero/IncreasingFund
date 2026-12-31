@@ -10,6 +10,19 @@ public sealed class FundHistorySource(HttpClient http)
 	public async Task<FundHistory> GetAsync(string code)
 	{
 		var script = await http.GetStringAsync($"https://fund.eastmoney.com/pingzhongdata/{code}.js");
+		try
+		{
+			return Parse(code, script);
+		}
+		catch (Exception error) when (error is InvalidOperationException or IndexOutOfRangeException
+			or ArgumentOutOfRangeException or OverflowException or FormatException or KeyNotFoundException)
+		{
+			throw new InvalidDataException($"{code} 基金数据格式异常：{error.Message}", error);
+		}
+	}
+
+	private static FundHistory Parse(string code, string script)
+	{
 		if (code == "000198")
 		{
 			using var income = ReadArray(script, "Data_millionCopiesIncome");
@@ -75,10 +88,11 @@ public sealed class FundHistorySource(HttpClient http)
 
 	private static JsonDocument ReadArray(string script, string field)
 	{
-		var index = script.IndexOf($"var {field} ", StringComparison.Ordinal);
-		var start = index < 0 ? -1 : script.IndexOf('=', index);
-		var end = start < 0 ? -1 : script.IndexOf(';', start);
-		if (end < 0) throw new InvalidDataException($"未找到完整基金数据：{field}");
-		return JsonDocument.Parse(script.AsMemory(start + 1, end - start - 1));
+		var declaration = $"var {field}";
+		var index = script.IndexOf(declaration, StringComparison.Ordinal);
+		var assignment = index < 0 ? default : script.AsMemory(index + declaration.Length).TrimStart();
+		var end = assignment.Span.IndexOf(';');
+		if (end < 1 || assignment.Span[0] != '=') throw new InvalidDataException($"未找到完整基金数据：{field}");
+		return JsonDocument.Parse(assignment[1..end]);
 	}
 }

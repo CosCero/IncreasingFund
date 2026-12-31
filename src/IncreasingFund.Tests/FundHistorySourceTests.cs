@@ -33,6 +33,9 @@ public sealed class FundHistorySourceTests
 	[DataRow("[[1704470400000,1],[1704384000000,2]]")]
 	[DataRow("[[1704384000000,1],[1704384000000,2]]")]
 	[DataRow("[[1704384000000,null]]")]
+	[DataRow("[[1704384000000]]")]
+	[DataRow("[[\"bad timestamp\",1]]")]
+	[DataRow("null")]
 	public async Task RejectsInvalidIncomeBeforeCompounding(string rows)
 	{
 		using var http = new HttpClient(new Handler($"var Data_millionCopiesIncome = {rows};"));

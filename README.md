@@ -38,13 +38,14 @@
 - `src/IncreasingFund.Application`：收益计算、买点计算及多数据源 Fallback 编排（类库）。
 - `src/IncreasingFund.Infrastructure`：腾讯/东方财富接口、交易日过滤及快照持久化（类库）。
 - `src/IncreasingFund.Updater`：抓取数据并生成静态页面数据的命令行入口（可执行项目）。
+- `src/IncreasingFund.LocalLab`：本地行情源对比与轮动回测，不发布到 Pages。轮动信号使用未复权指数点位，持仓收益使用后复权 ETF 价格。
 - `src/IncreasingFund.Tests`：使用 MSTest 的标准单元测试项目。
 - `src/IncreasingFund.Web`：GitHub Pages 静态页面，无前端框架或外部脚本依赖。
 - `.github/workflows/pages.yml`：工作日北京时间 17:30、21:30 更新数据并部署 Pages。部署时按文件内容自动为脚本和样式链接添加缓存版本号。
 
 项目采用统一的 .NET 仓库结构：solution、公共构建配置、C# 项目和静态站点均位于 `src`，通过 `Directory.Build.props` 统一目标框架、Nullable、Implicit Usings、警告策略以及 `artifacts` 构建输出。只有需要直接启动的 Updater 设置 `OutputType=Exe`。
 
-行情按“腾讯行情 → 东方财富 → 上次成功快照”降级，是定时更新的日线收盘快照，不是实时行情。每个外部数据源由独立 C# 类负责请求和解析；Actions 会把成功数据提交回仓库供下次 Fallback。参考买点按近五年指数价格分位与当前 ETF 价格等比例折算，不构成投资建议。
+行情按“腾讯行情 → 东方财富 → 上次成功快照”降级，是定时更新的日线收盘快照，不是实时行情。指数与 ETF 分别按各自的上次收盘日期检查，日期回退或指数记录数少于原快照保留的记录数（最多 1,250 条）时会尝试下一数据源。旧快照未记录 ETF 日期，首次成功更新后开始检查该日期。每个外部数据源由独立 C# 类负责请求和解析；Actions 会把成功数据提交回仓库供下次 Fallback。参考买点按近五年指数价格分位与当前 ETF 价格等比例折算，不构成投资建议。
 
 ## 本地验证
 
@@ -56,4 +57,6 @@ dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --
 dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-otc src/IncreasingFund.Web/portfolio-otc.js
 ```
 
-直接用任意静态 HTTP 服务器打开 `src/IncreasingFund.Web` 目录即可预览页面。所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。
+可用静态 HTTP 服务器预览 `src/IncreasingFund.Web`，也可直接打开 `index.html`。首次访问只加载当前标签页的快照，HTTP 访问时会提前请求该快照；首次切换到其他标签页时再加载对应数据，同一页面内重复切换会复用已加载的数据。本地轮动报告仍内嵌所有快照，可独立离线查看。
+
+所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。

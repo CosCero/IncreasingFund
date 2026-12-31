@@ -1,7 +1,6 @@
 (() => {
 	"use strict";
 
-	const data = window.MARKET_DATA;
 	const root = document.documentElement;
 	const toggle = document.getElementById("themeToggle");
 	function showTheme() {
@@ -21,12 +20,35 @@
 	const dialog = document.getElementById("marketDialog");
 	const choices = document.getElementById("assetChoices");
 	const ranges = document.querySelectorAll("#rangeControls button");
-	function navigate() {
+	const pending = new Map();
+	function loadSnapshot(key) {
+		if (!pending.has(key)) {
+			const script = document.createElement("script");
+			script.src = snapshots[key];
+			pending.set(key, new Promise((resolve, reject) => {
+				script.onload = () => window[key] ? resolve() : reject(new Error(`无效快照：${script.src}`));
+				script.onerror = () => reject(new Error(`无法加载快照：${script.src}`));
+				document.head.append(script);
+			}).finally(() => {
+				pending.delete(key);
+				script.remove();
+			}));
+		}
+		return pending.get(key);
+	}
+	let navigation = 0;
+	async function navigate() {
+		const current = ++navigation;
 		if (dialog.open) dialog.close();
-		const otc = location.hash === "#portfolio-otc";
-		const portfolio = otc || location.hash === "#portfolio-exchange";
+		const key = snapshotKey();
+		const otc = key === "PORTFOLIO_OTC_DATA";
+		const portfolio = key !== "MARKET_DATA";
+		const updatedAt = document.getElementById("updatedAt");
+		const cutoffLabel = document.getElementById("cutoff");
+		const source = document.getElementById("source");
 		document.getElementById("markets").hidden = portfolio;
-		document.getElementById("portfolio").hidden = !portfolio;
+		document.getElementById("portfolio").hidden = !portfolio || !window[key];
+		window.scrollTo(0, 0);
 		document.querySelectorAll(".tabs a").forEach(link => {
 			if (link.hash === (portfolio ? location.hash : "#markets")) {
 				link.setAttribute("aria-current", "page");
@@ -34,19 +56,31 @@
 				if (portfolio) document.getElementById("portfolioTitle").textContent = link.textContent;
 			} else link.removeAttribute("aria-current");
 		});
+		if (!window[key]) {
+			updatedAt.textContent = "正在读取数据…";
+			source.textContent = cutoffLabel.textContent = "";
+			try {
+				await loadSnapshot(key);
+			} catch (error) {
+				console.error(error);
+				if (current === navigation) updatedAt.textContent = "快照加载失败，请刷新重试。";
+				return;
+			}
+			if (current !== navigation) return;
+			document.getElementById("portfolio").hidden = !portfolio;
+		}
+		const data = window.MARKET_DATA;
+		if (!portfolio && !document.querySelector(".market-card")) renderMarkets(data);
 		const cutoff = portfolio && window.showPortfolio(otc, openAssetDialog);
-		document.getElementById("cutoff").textContent = cutoff ? `回测数据截至 ${cutoff}` : "";
+		cutoffLabel.textContent = cutoff ? `回测数据截至 ${cutoff}` : "";
 		const updated = portfolio
 			? (otc ? window.PORTFOLIO_OTC_UPDATED_AT : window.PORTFOLIO_EXCHANGE_UPDATED_AT)
 			: data?.updatedAt;
-		document.getElementById("updatedAt").textContent = updated
+		updatedAt.textContent = updated && Number.isFinite(Date.parse(updated))
 			? `页面更新于 ${clock.format(new Date(updated))}` : "暂无更新时间";
-		document.getElementById("source").textContent = portfolio
+		source.textContent = portfolio
 			? "" : `数据来源：${data?.source || "—"}`;
-		window.scrollTo(0, 0);
 	}
-	window.addEventListener("hashchange", navigate);
-	navigate();
 
 	const groupLabels = {
 		"A股": "红涨绿跌 · Mainland China",
@@ -57,7 +91,9 @@
 	let selectedMarket = null;
 	let selectedRange = 252;
 
-	const formatNumber = value => new Intl.NumberFormat("zh-CN", { maximumFractionDigits: value < 10 ? 3 : 2 }).format(value);
+	const priceFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+	const preciseFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
+	const formatNumber = value => (value < 10 ? preciseFormat : priceFormat).format(value);
 	const formatPercent = value => value == null ? "—" : `${value >= 0 ? "+" : ""}${value.toFixed(2)}%`;
 	const trendClass = (value, market) => {
 		const usesMainlandColors = market === "cn";
@@ -146,8 +182,16 @@
 		return card;
 	}
 
-	function renderGroups() {
+	function renderMarkets(data) {
 		const container = document.getElementById("marketGroups");
+		if (!data?.markets?.length) {
+			container.textContent = "行情数据不可用，请检查数据快照。";
+			return;
+		}
+		const leader = data.markets.reduce((best, market) => market.changePercent > best.changePercent ? market : best);
+		document.getElementById("advancers").textContent = data.markets.filter(market => market.changePercent > 0).length;
+		document.getElementById("decliners").textContent = data.markets.filter(market => market.changePercent < 0).length;
+		document.getElementById("leader").textContent = leader.name;
 		Object.entries(groupLabels).forEach(([groupName, groupLabel]) => {
 			const markets = data.markets.filter(market => market.region === groupName);
 			if (!markets.length) return;
@@ -228,8 +272,10 @@
 		selectedRange = range;
 		for (const button of ranges) {
 			const count = Number(button.dataset.range);
-			button.hidden = !selectedMarket.asset && count === 0;
-			button.disabled = !!selectedMarket.asset && count >= selectedMarket.series.length;
+			button.hidden = !selectedMarket.asset && count === 0 && selectedMarket.series.length > 22;
+			if (!count) button.textContent = selectedMarket.asset ? "回测区间" : "全部";
+			const required = !selectedMarket.asset && count === 1250 ? count : count + 1;
+			button.disabled = required > selectedMarket.series.length;
 			button.classList.toggle("active", count === range);
 			button.setAttribute("aria-pressed", String(count === range));
 		}
@@ -274,7 +320,7 @@
 		appendMetric(metrics, "近1月", market.monthReturn, market.market);
 		appendMetric(metrics, "近6月", market.sixMonthReturn, market.market);
 		appendMetric(metrics, "近1年", market.yearReturn, market.market);
-		document.getElementById("etfMeta").textContent = `${market.etfName} · ${market.etfCode} · 当前 ${formatNumber(market.etfPrice)}`;
+		document.getElementById("etfMeta").textContent = `${market.etfName} · ${market.etfCode} · ${market.etfDate || "快照"} ${formatNumber(market.etfPrice)}`;
 		const tiers = document.getElementById("buyTiers");
 		tiers.replaceChildren();
 		market.buyTiers.forEach(tier => {
@@ -289,7 +335,7 @@
 			card.append(label, price, detail);
 			tiers.append(card);
 		});
-		setRange(252);
+		setRange([252, 126, 22, 0].find(days => market.series.length > days));
 		dialog.showModal();
 	}
 
@@ -303,13 +349,6 @@
 		setRange(Number(button.dataset.range));
 	});
 
-	if (!data?.markets?.length) {
-		document.getElementById("marketGroups").textContent = "行情数据不可用，请检查数据快照。";
-		return;
-	}
-	const leader = data.markets.reduce((best, market) => market.changePercent > best.changePercent ? market : best);
-	document.getElementById("advancers").textContent = data.markets.filter(market => market.changePercent > 0).length;
-	document.getElementById("decliners").textContent = data.markets.filter(market => market.changePercent < 0).length;
-	document.getElementById("leader").textContent = leader.name;
-	renderGroups();
+	window.addEventListener("hashchange", navigate);
+	navigate();
 })();

@@ -35,16 +35,20 @@ var refreshedCount = 0;
 
 foreach (var definition in MarketDefinitions.All)
 {
+	var prior = previousByKey.GetValueOrDefault(definition.Key);
 	try
 	{
 		var indexRequest = new MarketDataRequest(
 			definition.Market,
 			definition.QuoteTencentCode,
-			definition.QuoteEastMoneyCode);
+			definition.QuoteEastMoneyCode,
+			MinimumLatestDate: prior?.Date,
+			MinimumCount: prior?.Series.Count ?? 2);
 		var etfRequest = new MarketDataRequest(
 			"cn",
 			definition.EtfTencentCode,
-			definition.EtfEastMoneyCode);
+			definition.EtfEastMoneyCode,
+			MinimumLatestDate: prior?.EtfDate);
 		var indexTask = client.GetDailySeriesAsync(indexRequest);
 		var etfTask = definition.QuoteTencentCode == definition.EtfTencentCode
 			? indexTask
@@ -61,14 +65,10 @@ foreach (var definition in MarketDefinitions.All)
 		refreshedCount++;
 		Console.WriteLine($"Updated {definition.Name} via {source}");
 	}
-	catch (Exception exception) when (previousByKey.TryGetValue(definition.Key, out var fallback))
+	catch (AggregateException exception)
 	{
-		snapshots.Add(fallback);
-		Console.Error.WriteLine($"Retained {definition.Name}: {exception.Message}");
-	}
-	catch (Exception exception)
-	{
-		Console.Error.WriteLine($"Skipped {definition.Name}: {exception.Message}");
+		if (prior is not null) snapshots.Add(prior);
+		Console.Error.WriteLine($"{(prior is null ? "Skipped" : "Retained")} {definition.Name}: {exception.Message}");
 	}
 }
 

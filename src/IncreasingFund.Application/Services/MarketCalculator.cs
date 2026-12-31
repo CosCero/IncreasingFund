@@ -23,6 +23,7 @@ public static class MarketCalculator
 		var latest = indexSeries[^1];
 		var previous = indexSeries[^2];
 		var etfPrice = etfSeries[^1].Close;
+		var history = indexSeries.TakeLast(1250).ToArray();
 
 		return new MarketSnapshot(
 			definition.Key,
@@ -40,8 +41,9 @@ public static class MarketCalculator
 			definition.EtfName,
 			etfPrice,
 			dataSource,
-			CreateBuyTiers(indexSeries, latest.Close, etfPrice),
-			indexSeries.TakeLast(1250).ToArray());
+			CreateBuyTiers(history, latest.Close, etfPrice),
+			history,
+			etfSeries[^1].Date);
 	}
 
 	public static decimal? PeriodReturn(IReadOnlyList<PricePoint> series, int tradingDays)
@@ -62,7 +64,7 @@ public static class MarketCalculator
 		decimal currentIndex,
 		decimal currentEtf)
 	{
-		var sorted = series.TakeLast(1250).Select(point => point.Close).Order().ToArray();
+		var sorted = series.Select(point => point.Close).Order().ToArray();
 		return TierDefinitions.Select(definition =>
 		{
 			var index = Math.Clamp((int)(sorted.Length * definition.Percentile), 0, sorted.Length - 1);

@@ -20,9 +20,13 @@ public sealed class FallbackMarketDataClient(IEnumerable<IMarketDataSource> sour
 				try
 				{
 					var series = await source.GetDailySeriesAsync(request, cancellationToken);
-					if (series.Count < 2)
+					if (series.Count < Math.Max(2, request.MinimumCount))
 					{
 						throw new InvalidDataException($"{source.Name} 仅返回 {series.Count} 条数据。");
+					}
+					if (series[^1].Date < request.MinimumLatestDate)
+					{
+						throw new InvalidDataException($"{source.Name} 行情日期回退至 {series[^1].Date:yyyy-MM-dd}。");
 					}
 					for (var i = 0; i < series.Count; i++)
 					{

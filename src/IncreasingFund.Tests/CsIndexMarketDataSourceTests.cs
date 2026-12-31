@@ -31,6 +31,16 @@ public sealed class CsIndexMarketDataSourceTests
 	}
 
 	[TestMethod]
+	public async Task RejectsConflictingClosingPricesForSameDate()
+	{
+		using var client = new HttpClient(new JsonHandler("""
+			{"data":[{"tradeDate":"20240102","close":101},{"tradeDate":"2024-01-02","close":102}]}
+			"""));
+		await Assert.ThrowsExactlyAsync<InvalidDataException>(() =>
+			new CsIndexMarketDataSource(client).GetDailySeriesAsync(new MarketDataRequest("cn", "", "", "H20269")));
+	}
+
+	[TestMethod]
 	public async Task GetDailySeriesRequiresCsIndexCode()
 	{
 		using var client = new HttpClient(new JsonHandler("{}"));

@@ -24,7 +24,8 @@ public static class TradingDayFilter
 		var local = TimeZoneInfo.ConvertTime(utcNow, timeZone);
 		var localDate = DateOnly.FromDateTime(local.DateTime);
 		var localTime = TimeOnly.FromDateTime(local.DateTime);
-		if (localTime < closeTime && points[^1].Date == localDate)
+		while (points.Count > 0 && (points[^1].Date > localDate
+			|| points[^1].Date == localDate && localTime < closeTime))
 		{
 			points.RemoveAt(points.Count - 1);
 		}

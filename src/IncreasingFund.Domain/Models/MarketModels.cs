@@ -18,7 +18,9 @@ public sealed record MarketDataRequest(
 	string EastMoneyCode,
 	string? CsIndexCode = null,
 	DateOnly? StartDate = null,
-	DateOnly? EndDate = null);
+	DateOnly? EndDate = null,
+	DateOnly? MinimumLatestDate = null,
+	int MinimumCount = 2);
 
 public sealed record MarketDataResult(
 	string Source,
@@ -49,7 +51,8 @@ public sealed record MarketSnapshot(
 	decimal EtfPrice,
 	string DataSource,
 	IReadOnlyList<BuyTier> BuyTiers,
-	IReadOnlyList<PricePoint> Series);
+	IReadOnlyList<PricePoint> Series,
+	DateOnly? EtfDate = null);
 
 public sealed record MarketDashboard(
 	DateTimeOffset UpdatedAt,

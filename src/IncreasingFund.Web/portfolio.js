@@ -13,7 +13,7 @@
 	const start = byId("start"), end = byId("end"), reinvest = byId("reinvest");
 	const views = [...byId("views").querySelectorAll("button")];
 	let viewIndex = 0, events = [], selected = 0, timer, showLegend;
-	const money = v => v.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	const money = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format;
 	const action = v => Math.abs(v) < .005 ? "不变" : `${v > 0 ? "买入" : "卖出"} ${money(Math.abs(v))}`;
 	const direction = v => Math.abs(v) < .005 ? "" : v > 0 ? "buy" : "sell";
 
@@ -50,7 +50,8 @@
 			}
 			const weights = ratios.map(r => r / sum);
 			const amounts = ratios.map(r => capital * 2500 * r);
-			const trigger = threshold ? weights.findIndex(w => w <= .15 || w >= .35) : -1;
+			// Division can put an exact boundary one floating-point step inside the band.
+			const trigger = threshold ? weights.findIndex(w => w <= .15 + Number.EPSILON || w >= .35 - Number.EPSILON) : -1;
 			const rebalance = index > 0 && (threshold
 				? trigger >= 0
 				: yearEnd && (day !== last || endsYear));
@@ -271,11 +272,11 @@
 		byId("coverage").textContent = valid ? `已选区间 ${days[0].date} → ${days.at(-1).date} · ${days.length} 日`
 			: `可用范围 ${start.min} → ${end.max}`;
 		for (const tile of byId("allocations").children) tile.disabled = !valid;
-		if (!valid) return;
 		const threshold = byId("rebalance").value === "threshold";
 		byId("rule").textContent = threshold
 			? "股票合并判断。任一大类收盘占比 ≤15% 或 ≥35% 时，四类恢复至各 25%，股票恢复为 15% + 10%。年末不额外调仓。"
 			: "每年最后一个共同交易日收盘后，四类恢复至各 25%，股票恢复为 15% + 10%。";
+		if (!valid) return;
 		const nasdaq = otc ? "国泰纳斯达克 100（160213）" : "纳指 ETF（513100）";
 		const dividend = otc ? "华泰柏瑞红利低波 ETF 联接 A（007466）"
 			: `${sleeve?.name ?? "红利低波指数"}（${reinvest.checked ? "H20269" : "H30269"}）`;
@@ -340,6 +341,7 @@
 		history = otc ? window.PORTFOLIO_OTC_DATA : window.PORTFOLIO_EXCHANGE_DATA;
 		const invalid = !Array.isArray(history) || history.length < 2 || !history.every((day, i) =>
 			/^\d{4}-\d{2}-\d{2}$/.test(day?.date) && Number.isFinite(Date.parse(day.date))
+			&& new Date(day.date).toISOString().slice(0, 10) === day.date
 			&& (!i || day.date > history[i - 1].date)
 			&& priceKeys.every(key => Number.isFinite(day[key]) && day[key] > 0));
 		byId("settings").hidden = invalid;

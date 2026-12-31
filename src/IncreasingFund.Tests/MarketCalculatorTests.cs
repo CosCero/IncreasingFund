@@ -22,13 +22,15 @@ public sealed class MarketCalculatorTests
 		var indexSeries = Enumerable.Range(0, 300)
 			.Select(day => new PricePoint(start.AddDays(day), 100m + day))
 			.ToArray();
-		var etfSeries = Enumerable.Range(0, 300)
+		var etfSeries = Enumerable.Range(0, 299)
 			.Select(day => new PricePoint(start.AddDays(day), 1m + day / 100m))
 			.ToArray();
 
 		var result = MarketCalculator.CreateSnapshot(definition, indexSeries, etfSeries, "测试源");
 
 		Assert.HasCount(3, result.BuyTiers);
+		Assert.AreEqual(start.AddDays(299), result.Date);
+		Assert.AreEqual(start.AddDays(298), result.EtfDate);
 		Assert.IsNotNull(result.YearReturn);
 		Assert.IsTrue(result.BuyTiers.All(tier => tier.EtfPrice > 0));
 		Assert.AreEqual("测试源", result.DataSource);

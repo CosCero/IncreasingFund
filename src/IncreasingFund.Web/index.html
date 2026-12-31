@@ -11,6 +11,23 @@
 			const saved = localStorage.getItem("theme");
 			if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
 		} catch (error) { console.warn("无法读取主题偏好", error); }
+		const snapshots = {
+			MARKET_DATA: "data.js",
+			PORTFOLIO_EXCHANGE_DATA: "portfolio-exchange.js",
+			PORTFOLIO_OTC_DATA: "portfolio-otc.js"
+		};
+		function snapshotKey() {
+			if (location.hash === "#portfolio-otc") return "PORTFOLIO_OTC_DATA";
+			if (location.hash === "#portfolio-exchange") return "PORTFOLIO_EXCHANGE_DATA";
+			return "MARKET_DATA";
+		}
+		if (location.protocol !== "file:") {
+			const preload = document.createElement("link");
+			preload.rel = "preload";
+			preload.as = "script";
+			preload.href = snapshots[snapshotKey()];
+			document.head.append(preload);
+		}
 	</script>
 	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1917'/%3E%3Cpath d='M15 42 27 30l9 7 14-18' fill='none' stroke='%2338d996' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 	<link rel="stylesheet" href="styles.css">
@@ -167,6 +184,7 @@
 			</header>
 			<div id="assetChoices" class="range-controls" aria-label="股票标的" hidden></div>
 			<div id="rangeControls" class="range-controls" aria-label="走势图时间范围">
+				<button type="button" data-range="22">1个月</button>
 				<button type="button" data-range="126">6个月</button>
 				<button type="button" data-range="252" class="active">1年</button>
 				<button type="button" data-range="1250">5年</button>
@@ -193,9 +211,6 @@
 		<span id="source">数据来源：—</span>
 	</footer>
 
-	<script src="data.js"></script>
-	<script src="portfolio-exchange.js"></script>
-	<script src="portfolio-otc.js"></script>
 	<script src="portfolio.js"></script>
 	<script src="app.js"></script>
 </body>
