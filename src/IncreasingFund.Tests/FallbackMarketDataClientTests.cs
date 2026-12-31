@@ -8,14 +8,18 @@ namespace IncreasingFund.Tests;
 public sealed class FallbackMarketDataClientTests
 {
 	[TestMethod]
-	public async Task GetDailySeriesFallsBackToSecondSource()
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task GetDailySeriesFallsBackToSecondSource(bool timeout)
 	{
 		var expected = new[]
 		{
 			new PricePoint(new DateOnly(2026, 1, 1), 100m),
 			new PricePoint(new DateOnly(2026, 1, 2), 101m)
 		};
-		var primary = new StubMarketDataSource("primary", _ => throw new HttpRequestException("offline"));
+		var primary = new StubMarketDataSource("primary", _ => timeout
+			? throw new TaskCanceledException("timeout", new TimeoutException())
+			: throw new HttpRequestException("offline"));
 		var fallback = new StubMarketDataSource("fallback", _ => expected);
 		var client = new FallbackMarketDataClient([primary, fallback]);
 
@@ -25,6 +29,24 @@ public sealed class FallbackMarketDataClientTests
 		Assert.HasCount(2, result.Series);
 		Assert.AreEqual(2, primary.CallCount);
 		Assert.AreEqual(1, fallback.CallCount);
+	}
+
+	[TestMethod]
+	public async Task CallerCancellationStopsRetriesAndFallback()
+	{
+		using var cancellation = new CancellationTokenSource();
+		var primary = new StubMarketDataSource("primary", _ =>
+		{
+			cancellation.Cancel();
+			throw new OperationCanceledException(cancellation.Token);
+		});
+		var fallback = new StubMarketDataSource("fallback", _ => []);
+		var client = new FallbackMarketDataClient([primary, fallback]);
+
+		await Assert.ThrowsExactlyAsync<OperationCanceledException>(() =>
+			client.GetDailySeriesAsync(new MarketDataRequest("cn", "test", "test"), cancellation.Token));
+		Assert.AreEqual(1, primary.CallCount);
+		Assert.AreEqual(0, fallback.CallCount);
 	}
 
 	[TestMethod]

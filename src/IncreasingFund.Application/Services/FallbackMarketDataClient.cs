@@ -16,6 +16,7 @@ public sealed class FallbackMarketDataClient(IEnumerable<IMarketDataSource> sour
 		{
 			for (var attempt = 1; attempt <= 2; attempt++)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				try
 				{
 					var series = await source.GetDailySeriesAsync(request, cancellationToken);
@@ -26,7 +27,8 @@ public sealed class FallbackMarketDataClient(IEnumerable<IMarketDataSource> sour
 
 					return new MarketDataResult(source.Name, series);
 				}
-				catch (Exception exception) when (exception is not OperationCanceledException)
+				// HttpClient timeouts can also throw TaskCanceledException.
+				catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 				{
 					failures.Add(new InvalidOperationException(
 						$"{source.Name} 第 {attempt} 次: {exception.Message}",

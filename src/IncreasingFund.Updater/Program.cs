@@ -17,6 +17,7 @@ var client = new FallbackMarketDataClient(
 var previous = await DashboardStore.ReadAsync(outputPath);
 var previousByKey = previous?.Markets.ToDictionary(market => market.Key) ?? [];
 var snapshots = new List<MarketSnapshot>();
+var refreshedCount = 0;
 
 foreach (var definition in MarketDefinitions.All)
 {
@@ -43,6 +44,7 @@ foreach (var definition in MarketDefinitions.All)
 			indexTask.Result.Series,
 			etfTask.Result.Series,
 			source));
+		refreshedCount++;
 		Console.WriteLine($"Updated {definition.Name} via {source}");
 	}
 	catch (Exception exception) when (previousByKey.TryGetValue(definition.Key, out var fallback))
@@ -59,6 +61,12 @@ foreach (var definition in MarketDefinitions.All)
 if (snapshots.Count == 0)
 {
 	throw new InvalidOperationException("No market data could be fetched and no previous data is available.");
+}
+
+if (refreshedCount == 0)
+{
+	Console.Error.WriteLine("No markets refreshed. Keeping the previous snapshot and timestamp unchanged.");
+	return;
 }
 
 var dashboard = new MarketDashboard(
