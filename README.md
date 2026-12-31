@@ -25,3 +25,13 @@ dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --
 ```
 
 直接用任意静态 HTTP 服务器打开 `src/IncreasingFund.Web` 目录即可预览页面。所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。
+
+## 本地行情实验室
+
+本地实验室用于输入任意指数代码、分别测试腾讯/东方财富/中证官网，并对比两条历史序列。它不修改正式市场白名单和 `data.js`，也不会被 GitHub Pages 工作流发布。
+
+```powershell
+dotnet run --project src/IncreasingFund.LocalLab/IncreasingFund.LocalLab.csproj
+```
+
+浏览器打开 `http://127.0.0.1:5188`。普通沪深指数代码会自动转换为各数据源格式；H 开头的中证指数还会自动启用中证官网探针。高级选项允许为每个数据源手动覆盖代码，以便调查特殊品种。

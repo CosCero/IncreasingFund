@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="本地行情接口测试与历史指数对比工具。">
+	<title>Increasing Fund · Local Lab</title>
+	<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+	<header class="topbar">
+		<div><span class="mark">IF</span><strong>Increasing Fund</strong><small>Local Lab · 不参与静态发布</small></div>
+		<a href="http://127.0.0.1:5188/">行情实验室</a>
+	</header>
+	<main>
+		<section class="hero">
+			<p class="eyebrow">LOCAL DATA SOURCE LAB</p>
+			<h1>指数代码查询与历史对比</h1>
+			<p>逐一测试腾讯、东方财富和中证官网。查询结果只保存在当前浏览器页面，不修改正式代码白名单或 <code>data.js</code>。</p>
+		</section>
+
+		<form id="queryForm" class="query-card">
+			<div class="fields">
+				<label>指数 A<input id="leftCode" name="leftCode" value="399006" required maxlength="32" autocomplete="off"></label>
+				<label>指数 B<input id="rightCode" name="rightCode" value="399606" required maxlength="32" autocomplete="off"></label>
+				<label>市场<select id="market" name="market"><option value="cn">A股/中证</option><option value="hk">港股</option><option value="us">美股</option></select></label>
+				<label>开始日期<input id="startDate" name="startDate" type="date" value="2021-01-01" required></label>
+			</div>
+			<details>
+				<summary>高级：手动覆盖数据源代码</summary>
+				<p>留空时自动解析。中证官网仅适用于其指数代码，例如 H30269、H20269。</p>
+				<div class="override-grid">
+					<fieldset><legend>指数 A</legend><label>腾讯<input id="leftTencent" autocomplete="off" placeholder="sz399006"></label><label>东方财富<input id="leftEastMoney" autocomplete="off" placeholder="0.399006"></label><label>中证官网<input id="leftCsIndex" autocomplete="off" placeholder="留空"></label></fieldset>
+					<fieldset><legend>指数 B</legend><label>腾讯<input id="rightTencent" autocomplete="off" placeholder="sz399606"></label><label>东方财富<input id="rightEastMoney" autocomplete="off" placeholder="0.399606"></label><label>中证官网<input id="rightCsIndex" autocomplete="off" placeholder="留空"></label></fieldset>
+				</div>
+			</details>
+			<div class="actions"><button id="submitButton" type="submit">查询并对比</button><span id="status" role="status" aria-live="polite">等待查询</span></div>
+		</form>
+
+		<section id="results" hidden>
+			<div class="summary-grid"><article id="leftSummary"></article><article id="rightSummary"></article><article id="comparisonSummary"></article></div>
+			<section class="chart-card" aria-labelledby="chartTitle"><div class="chart-heading"><div><p class="eyebrow">NORMALIZED PERFORMANCE</p><h2 id="chartTitle">归一化历史走势</h2></div><div id="legend" class="legend"></div></div><div id="chart" class="chart" role="img" aria-label="两个指数以共同起点100归一化后的历史走势"></div></section>
+			<div class="probe-grid"><section><h2 id="leftProbeTitle">指数 A 数据源</h2><div id="leftProbes"></div></section><section><h2 id="rightProbeTitle">指数 B 数据源</h2><div id="rightProbes"></div></section></div>
+		</section>
+	</main>
+	<script src="app.js"></script>
+</body>
+</html>

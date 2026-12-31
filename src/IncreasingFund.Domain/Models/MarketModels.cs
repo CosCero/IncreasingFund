@@ -15,7 +15,10 @@ public sealed record MarketDefinition(
 public sealed record MarketDataRequest(
 	string Market,
 	string TencentCode,
-	string EastMoneyCode);
+	string EastMoneyCode,
+	string? CsIndexCode = null,
+	DateOnly? StartDate = null,
+	DateOnly? EndDate = null);
 
 public sealed record MarketDataResult(
 	string Source,

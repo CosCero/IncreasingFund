@@ -21,6 +21,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "IncreasingFund.Web", "Incre
 		IncreasingFund.Web\styles.css = IncreasingFund.Web\styles.css
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IncreasingFund.LocalLab", "IncreasingFund.LocalLab\IncreasingFund.LocalLab.csproj", "{DEF3D4A7-483F-4966-846A-10B1AAA14E89}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -91,6 +93,18 @@ Global
 		{34002CFB-F111-4F6D-9534-1DDF51610E29}.Release|x64.Build.0 = Release|Any CPU
 		{34002CFB-F111-4F6D-9534-1DDF51610E29}.Release|x86.ActiveCfg = Release|Any CPU
 		{34002CFB-F111-4F6D-9534-1DDF51610E29}.Release|x86.Build.0 = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|x64.Build.0 = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Debug|x86.Build.0 = Debug|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|x64.ActiveCfg = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|x64.Build.0 = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|x86.ActiveCfg = Release|Any CPU
+		{DEF3D4A7-483F-4966-846A-10B1AAA14E89}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
