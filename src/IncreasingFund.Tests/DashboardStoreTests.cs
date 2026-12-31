@@ -34,7 +34,7 @@ public sealed class DashboardStoreTests
 		try
 		{
 			Assert.IsNull(await DashboardStore.ReadAsync(path));
-			await File.WriteAllTextAsync(path, "window.OTC_DATA=[];");
+			await File.WriteAllTextAsync(path, "window.PORTFOLIO_OTC_DATA=[];");
 			await Assert.ThrowsExactlyAsync<InvalidDataException>(() => DashboardStore.ReadAsync(path));
 		}
 		finally

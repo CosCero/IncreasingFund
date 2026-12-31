@@ -37,10 +37,10 @@ jobs:
         run: dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
       - name: Refresh market data
         run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
-      - name: Refresh portfolio history
-        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio src/IncreasingFund.Web/portfolio-exchange.js
-      - name: Refresh OTC fund history
-        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --otc src/IncreasingFund.Web/portfolio-otc.js
+      - name: Refresh exchange portfolio history
+        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-exchange src/IncreasingFund.Web/portfolio-exchange.js
+      - name: Refresh OTC portfolio history
+        run: dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-otc src/IncreasingFund.Web/portfolio-otc.js
       - name: Persist last successful market data
         run: |
           git config user.name github-actions
@@ -51,6 +51,13 @@ jobs:
             git push
           fi
       - uses: actions/configure-pages@v6
+      - name: Version deployed scripts and styles by content
+        working-directory: src/IncreasingFund.Web
+        run: |
+          for file in *.js *.css; do
+            hash=$(sha256sum "$file" | cut -c1-12)
+            sed -i "s|\"$file\"|\"$file?v=$hash\"|g" index.html
+          done
       - uses: actions/upload-pages-artifact@v5
         with:
           path: src/IncreasingFund.Web

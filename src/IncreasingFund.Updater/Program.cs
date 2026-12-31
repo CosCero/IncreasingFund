@@ -5,15 +5,15 @@ using IncreasingFund.Infrastructure.Persistence;
 using IncreasingFund.Updater.Configuration;
 using System.Text.Json;
 
-if (args is ["--portfolio" or "--otc", var destination])
+if (args is ["--portfolio-exchange" or "--portfolio-otc", var destination])
 {
-	await RefreshPortfolioAsync(destination, args[0] == "--otc");
+	await RefreshPortfolioAsync(destination, args[0] == "--portfolio-otc");
 	return;
 }
 
 if (args.Length > 1 || args.Length == 1 && args[0].StartsWith('-'))
 {
-	Console.Error.WriteLine("Usage: IncreasingFund.Updater [output.js | --portfolio output.js | --otc output.js]");
+	Console.Error.WriteLine("Usage: IncreasingFund.Updater [output.js | --portfolio-exchange output.js | --portfolio-otc output.js]");
 	Environment.ExitCode = 1;
 	return;
 }
@@ -92,7 +92,8 @@ Console.WriteLine($"Wrote {snapshots.Count} markets to {outputPath}");
 
 static async Task RefreshPortfolioAsync(string path, bool otc)
 {
-	var prefix = otc ? "window.OTC_DATA=" : "window.PORTFOLIO_DATA=";
+	var name = otc ? "PORTFOLIO_OTC" : "PORTFOLIO_EXCHANGE";
+	var prefix = $"window.{name}_DATA=";
 	var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 	PortfolioDay[] previous = [];
 	if (File.Exists(path))
@@ -157,8 +158,7 @@ static async Task RefreshPortfolioAsync(string path, bool otc)
 		Console.Error.WriteLine($"Retained portfolio snapshot: {error.Message}");
 		return;
 	}
-	var timestamp = otc ? "window.OTC_UPDATED_AT" : "window.PORTFOLIO_UPDATED_AT";
 	await DashboardStore.WriteScriptAsync(path, prefix + JsonSerializer.Serialize(days, json) +
-		$";\n{timestamp}=\"{DateTimeOffset.UtcNow:O}\";");
+		$";\nwindow.{name}_UPDATED_AT=\"{DateTimeOffset.UtcNow:O}\";");
 	Console.WriteLine($"Portfolio: {days.Length} days, {days[0].Date:yyyy-MM-dd} to {days[^1].Date:yyyy-MM-dd}");
 }

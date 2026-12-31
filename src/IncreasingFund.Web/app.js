@@ -23,8 +23,8 @@
 	const ranges = document.querySelectorAll("#rangeControls button");
 	function navigate() {
 		if (dialog.open) dialog.close();
-		const otc = location.hash === "#otc";
-		const portfolio = otc || location.hash === "#portfolio";
+		const otc = location.hash === "#portfolio-otc";
+		const portfolio = otc || location.hash === "#portfolio-exchange";
 		document.getElementById("markets").hidden = portfolio;
 		document.getElementById("portfolio").hidden = !portfolio;
 		document.querySelectorAll(".tabs a").forEach(link => {
@@ -36,7 +36,9 @@
 		});
 		const cutoff = portfolio && window.showPortfolio(otc, openAssetDialog);
 		document.getElementById("cutoff").textContent = cutoff ? `回测数据截至 ${cutoff}` : "";
-		const updated = portfolio ? (otc ? window.OTC_UPDATED_AT : window.PORTFOLIO_UPDATED_AT) : data?.updatedAt;
+		const updated = portfolio
+			? (otc ? window.PORTFOLIO_OTC_UPDATED_AT : window.PORTFOLIO_EXCHANGE_UPDATED_AT)
+			: data?.updatedAt;
 		document.getElementById("updatedAt").textContent = updated
 			? `页面更新于 ${clock.format(new Date(updated))}` : "暂无更新时间";
 		document.getElementById("source").textContent = portfolio

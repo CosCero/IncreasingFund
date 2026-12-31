@@ -4,7 +4,7 @@
 
 ## 永久投资组合
 
-场内页 `#portfolio` 的独立快照 `portfolio-exchange.js` 使用以下人民币序列的共同交易日，从 2013-07-29 开始，不受大盘五年窗口限制：
+场内页 `#portfolio-exchange` 的独立快照 `portfolio-exchange.js` 使用以下人民币序列的共同交易日，从 2013-07-29 开始，不受大盘五年窗口限制：
 
 | 配置 | 数据源与口径 |
 | --- | --- |
@@ -13,7 +13,7 @@
 | 债券 25% | 中证 30 年期国债指数 931080 |
 | 现金 25% | [银华日利 511880](https://www.yhfund.com.cn/main/fund/funddetail/index.shtml?product_code=511880)，东方财富场内货币基金后复权收盘价，代表现金等价物而非零息现金 |
 
-场外页 `#otc` 的独立快照 `portfolio-otc.js` 从 2019-07-15 开始，使用天天基金披露的人民币净值。各页的“页面更新于”表示该页快照最后成功生成的北京时间，回退时保留原时间。“回测数据截至”是所有标的都有数据的最后日期，不随已选区间变化。
+场外页 `#portfolio-otc` 的独立快照 `portfolio-otc.js` 从 2019-07-15 开始，使用天天基金披露的人民币净值。各页的“页面更新于”表示该页快照最后成功生成的北京时间，回退时保留原时间。“回测数据截至”是所有标的都有数据的最后日期，不随已选区间变化。
 
 点击股票、黄金、债券或现金卡片，可在已选回测区间内查看走势和收益。股票默认展示合计，可切换纳斯达克 100 和红利低波。近 1 月、6 月、1 年分别按 22、126、252 个交易日计算收益，需额外一个起始收盘价，样本不足时禁用对应视图。
 
@@ -38,7 +38,7 @@
 - `src/IncreasingFund.Updater`：抓取数据并生成静态页面数据的命令行入口（可执行项目）。
 - `src/IncreasingFund.Tests`：使用 MSTest 的标准单元测试项目。
 - `src/IncreasingFund.Web`：GitHub Pages 静态页面，无前端框架或外部脚本依赖。
-- `.github/workflows/pages.yml`：工作日北京时间 17:30、21:30 更新数据并部署 Pages。
+- `.github/workflows/pages.yml`：工作日北京时间 17:30、21:30 更新数据并部署 Pages。部署时按文件内容自动为脚本和样式链接添加缓存版本号。
 
 项目采用统一的 .NET 仓库结构：solution、公共构建配置、C# 项目和静态站点均位于 `src`，通过 `Directory.Build.props` 统一目标框架、Nullable、Implicit Usings、警告策略以及 `artifacts` 构建输出。只有需要直接启动的 Updater 设置 `OutputType=Exe`。
 
@@ -50,8 +50,8 @@
 dotnet build src/IncreasingFund.sln --configuration Release
 dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
 dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
-dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio src/IncreasingFund.Web/portfolio-exchange.js
-dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --otc src/IncreasingFund.Web/portfolio-otc.js
+dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-exchange src/IncreasingFund.Web/portfolio-exchange.js
+dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio-otc src/IncreasingFund.Web/portfolio-otc.js
 ```
 
 直接用任意静态 HTTP 服务器打开 `src/IncreasingFund.Web` 目录即可预览页面。所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。

@@ -184,7 +184,7 @@
 		showDetails = openDetails;
 		if (otc === isOtc && history?.length >= 2 && !byId("settings").hidden) return history.at(-1).date;
 		otc = isOtc;
-		history = otc ? window.OTC_DATA : window.PORTFOLIO_DATA;
+		history = otc ? window.PORTFOLIO_OTC_DATA : window.PORTFOLIO_EXCHANGE_DATA;
 		const invalid = !Array.isArray(history) || history.length < 2 || !history.every((day, i) =>
 			/^\d{4}-\d{2}-\d{2}$/.test(day?.date) && Number.isFinite(Date.parse(day.date))
 			&& (!i || day.date > history[i - 1].date)
