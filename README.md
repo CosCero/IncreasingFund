@@ -1,6 +1,21 @@
 # IncreasingFund
 
-一个聚焦“全球大盘表现”的轻量投资看板。页面展示 A 股、港股、美股及亚太/欧洲代表市场的最近收盘、日涨跌、区间收益、历史走势和对应 ETF 参考买点。
+轻量投资看板，支持浅色与深色主题。全球大盘页展示 A 股、港股、美股及亚太/欧洲代表市场的最近收盘、日涨跌、区间收益、历史走势和对应 ETF 参考买点。
+
+## 永久投资组合
+
+在 `#portfolio` 页面选择回测起止日期。独立快照 `portfolio-data.js` 使用以下人民币序列的共同交易日，从 2013-07-29 开始，不受大盘五年窗口限制：
+
+| 配置 | 数据源与口径 |
+| --- | --- |
+| 股票 25% | 纳斯达克 100 15%（东方财富 513100 ETF 后复权）+ 红利低波 10%（中证全收益 H20269；关闭再投资改用价格指数 H30269，不累计现金股息） |
+| 黄金 25% | 东方财富 518880 场内 ETF 后复权收盘价 |
+| 债券 25% | 中证 30 年期国债指数 931080 |
+| 现金 25% | [银华日利 511880](https://www.yhfund.com.cn/main/fund/funddetail/index.shtml?product_code=511880)，东方财富场内货币基金后复权收盘价，代表现金等价物而非零息现金 |
+
+首日收盘建仓。默认每年最后一个共同交易日收盘再平衡；也可选择任一大类收盘占比 ≤15% 或 ≥35% 时再平衡，此时跨年不额外调仓。股票合并判断，每次调仓恢复四类各 25%，股票内部恢复纳指 15% 和红利低波 10%。年度收益独立于调仓周期，股票收益按实际持仓分段连乘。
+
+场内收盘价含溢折价，指数发布前为回溯数据。仅在共同交易日估值和判断调仓。年化收益用实际日数和 365.2425 天折算，波动率为共同交易日收益样本标准差乘 √252。未计交易税费、滑点。参考 [永久组合日频回测研究](https://github.com/Miaomao27/permanent-portfolio-backtest) 的多资产日频分析思路，债券使用指数而非固定利率。数据源请求失败时保留上次成功快照，日期以页面实际显示为准。
 
 ## 技术结构
 
@@ -22,6 +37,7 @@
 dotnet build src/IncreasingFund.sln --configuration Release
 dotnet test src/IncreasingFund.Tests/IncreasingFund.Tests.csproj --configuration Release --no-build
 dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- src/IncreasingFund.Web/data.js
+dotnet run --project src/IncreasingFund.Updater/IncreasingFund.Updater.csproj --configuration Release --no-build -- --portfolio src/IncreasingFund.Web/portfolio-data.js
 ```
 
 直接用任意静态 HTTP 服务器打开 `src/IncreasingFund.Web` 目录即可预览页面。所有项目的 `bin/obj` 均统一输出到根目录的 `artifacts`：`bin` 按 Debug/Release 汇总，`obj` 按项目隔离，不会散落在源码目录中。

@@ -5,8 +5,15 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="description" content="全球主要市场最近收盘表现与对应 ETF 参考买点。">
 	<title>Increasing Fund · 全球大盘</title>
+	<script>
+		document.documentElement.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+		try {
+			const saved = localStorage.getItem("theme");
+			if (saved === "dark" || saved === "light") document.documentElement.dataset.theme = saved;
+		} catch (error) { console.warn("无法读取主题偏好", error); }
+	</script>
 	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d1917'/%3E%3Cpath d='M15 42 27 30l9 7 14-18' fill='none' stroke='%2338d996' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-	<link rel="stylesheet" href="styles.css?v=multi-source-1">
+	<link rel="stylesheet" href="styles.css?v=portfolio-1">
 </head>
 <body>
 	<header class="site-header">
@@ -17,10 +24,16 @@
 		<div class="status" aria-live="polite">
 			<span class="status-dot"></span>
 			<span id="updatedAt">正在读取数据</span>
+			<button id="themeToggle" type="button">切换深色</button>
 		</div>
 	</header>
 
 	<main>
+		<nav class="tabs" aria-label="页面导航">
+			<a href="#markets">全球大盘表现</a>
+			<a href="#portfolio">永久投资组合</a>
+		</nav>
+		<div id="markets">
 		<section class="hero" aria-labelledby="pageTitle">
 			<div>
 				<p class="eyebrow">MARKET PULSE</p>
@@ -40,6 +53,72 @@
 		</div>
 
 		<section id="marketGroups" class="market-groups" aria-label="全球市场列表"></section>
+		</div>
+		<div id="portfolio" hidden>
+			<section class="hero">
+				<div>
+					<p class="eyebrow">LONG-TERM PORTFOLIO</p>
+					<h1>永久投资组合</h1>
+					<p class="hero-copy">人民币计价 · 共同交易日收盘净值</p>
+				</div>
+				<strong id="coverage" aria-live="polite"></strong>
+			</section>
+			<form class="panel" id="settings">
+				<h2>回测设置</h2>
+				<div class="controls">
+					<label>开始 <input type="date" id="start" required></label>
+					<label>结束 <input type="date" id="end" required></label>
+					<label>再平衡
+						<select id="rebalance">
+							<option value="annual">每年末恢复目标权重</option>
+							<option value="threshold">任一大类 ≤15% 或 ≥35% 时恢复目标权重</option>
+						</select>
+					</label>
+					<label><input type="checkbox" id="reinvest" checked> 红利低波分红再投资</label>
+					<button type="reset">重置默认配置</button>
+				</div>
+				<div class="allocations" id="allocations"></div>
+				<p class="disclaimer" id="rule"></p>
+			</form>
+			<p role="alert" id="portfolioError"></p>
+			<div id="results" hidden>
+				<dl class="return-metrics panel">
+					<div><dt>累计收益</dt><dd id="total"></dd></div>
+					<div><dt>年化收益</dt><dd id="annual"></dd></div>
+					<div><dt>最大回撤</dt><dd id="drawdown"></dd></div>
+					<div><dt>年化波动率</dt><dd id="volatility"></dd></div>
+				</dl>
+				<div class="analysis">
+					<section class="panel">
+						<h2>历史净值走势</h2>
+						<div class="range-controls" id="views">
+							<button class="active" type="button" aria-pressed="true">组合净值</button>
+							<button type="button" aria-pressed="false">资产对比</button>
+						</div>
+						<div id="curve" class="chart" role="img" aria-label="归一化净值，起点为 1"></div>
+						<div id="legend" aria-live="polite"></div>
+					</section>
+					<section class="panel notes">
+						<h2>资产与数据口径</h2>
+						<p><strong>股票</strong> · 纳斯达克 100 15%（东方财富 513100 ETF 后复权）+ 红利低波 10%（中证 <span id="dividendSource"></span>）</p>
+						<p><strong>黄金</strong> · 东方财富 518880 ETF 后复权</p>
+						<p><strong>债券</strong> · 中证 30 年期国债指数 931080</p>
+						<p><strong>现金</strong> · 东方财富 511880 银华日利后复权（现金等价物）</p>
+						<p class="disclaimer">ETF 收盘价含溢折价，指数发布前为回溯值。仅在共同交易日判断调仓，未扣交易税费、滑点。历史表现不代表未来收益。</p>
+					</section>
+				</div>
+				<div class="tables">
+					<section class="panel"><h2>年度收益</h2>
+						<table><thead><tr><th>年份</th><th>组合</th><th>股票</th><th>黄金</th><th>债券</th><th>现金</th></tr></thead><tbody id="years"></tbody></table>
+						<p class="disclaimer">首末年按所选区间统计。股票按实际持仓计算，债券仅含 30 年国债。</p>
+					</section>
+					<section class="panel"><h2>资产收益贡献</h2>
+						<table><thead><tr><th>资产</th><th>权重</th><th>区间收益</th><th>贡献（百分点）</th></tr></thead><tbody id="contributions"></tbody></table>
+						<p class="disclaimer">按实际持仓累计盈亏除以初始本金，贡献合计为组合累计收益。</p>
+					</section>
+				</div>
+			</div>
+		</div>
 	</main>
 
 	<dialog id="marketDialog" class="market-dialog" aria-labelledby="dialogTitle">
@@ -79,6 +158,8 @@
 	</footer>
 
 	<script src="data.js"></script>
-	<script src="app.js?v=multi-source-1"></script>
+	<script src="portfolio-data.js"></script>
+	<script src="portfolio.js"></script>
+	<script src="app.js?v=portfolio-1"></script>
 </body>
 </html>

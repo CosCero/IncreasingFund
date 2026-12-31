@@ -12,10 +12,19 @@ public sealed class EastMoneyMarketDataSource(HttpClient httpClient) : IMarketDa
 	public async Task<IReadOnlyList<PricePoint>> GetDailySeriesAsync(
 		MarketDataRequest request,
 		CancellationToken cancellationToken = default)
+		=> await LoadAsync(request, "fqt=1&end=20500101&lmt=1300", cancellationToken);
+
+	public Task<IReadOnlyList<PricePoint>> GetAdjustedHistoryAsync(
+		string code, DateOnly start, DateOnly end, CancellationToken cancellationToken = default)
+		=> LoadAsync(new MarketDataRequest("cn", "", code),
+			$"fqt=2&beg={start:yyyyMMdd}&end={end:yyyyMMdd}&lmt=10000", cancellationToken);
+
+	private async Task<IReadOnlyList<PricePoint>> LoadAsync(
+		MarketDataRequest request, string range, CancellationToken cancellationToken)
 	{
 		var url = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 			+ $"?secid={Uri.EscapeDataString(request.EastMoneyCode)}"
-			+ "&fields1=f1,f2,f3&fields2=f51,f53&klt=101&fqt=1&end=20500101&lmt=1300";
+			+ $"&fields1=f1,f2,f3&fields2=f51,f53&klt=101&{range}";
 
 		using var message = new HttpRequestMessage(HttpMethod.Get, url);
 		message.Headers.UserAgent.ParseAdd("Mozilla/5.0 IncreasingFund/1.0");

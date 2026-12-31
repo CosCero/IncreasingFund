@@ -2,8 +2,38 @@
 	"use strict";
 
 	const data = window.MARKET_DATA;
+	const root = document.documentElement;
+	const toggle = document.getElementById("themeToggle");
+	function showTheme() {
+		toggle.textContent = root.dataset.theme === "dark" ? "切换浅色" : "切换深色";
+	}
+	toggle.addEventListener("click", () => {
+		root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+		showTheme();
+		try { localStorage.setItem("theme", root.dataset.theme); }
+		catch (error) { console.warn("无法保存主题偏好", error); }
+	});
+	showTheme();
+	function navigate() {
+		const portfolio = location.hash === "#portfolio";
+		document.getElementById("markets").hidden = portfolio;
+		document.getElementById("portfolio").hidden = !portfolio;
+		document.querySelectorAll(".tabs a").forEach(link => {
+			if (link.hash === (portfolio ? "#portfolio" : "#markets")) {
+				link.setAttribute("aria-current", "page");
+				document.title = `Increasing Fund · ${link.textContent}`;
+			} else link.removeAttribute("aria-current");
+		});
+		document.getElementById("updatedAt").textContent = portfolio
+			? (window.PORTFOLIO_DATA?.length ? `共同收盘 ${window.PORTFOLIO_DATA.at(-1).date}` : "组合数据不可用")
+			: data?.markets?.length ? `更新于 ${new Date(data.updatedAt).toLocaleString("zh-CN", { hour12: false })}` : "暂无可用数据";
+		document.getElementById("source").textContent = portfolio
+			? "数据来源：东方财富 · 中证指数" : `数据来源：${data?.source || "—"}`;
+		window.scrollTo(0, 0);
+	}
+	window.addEventListener("hashchange", navigate);
+	navigate();
 	if (!data?.markets?.length) {
-		document.getElementById("updatedAt").textContent = "暂无可用数据";
 		return;
 	}
 
@@ -28,7 +58,7 @@
 
 	const trendColor = (isGain, market) => {
 		const usesMainlandColors = market === "cn";
-		return isGain === usesMainlandColors ? "#ff6b72" : "#38d996";
+		return isGain === usesMainlandColors ? "var(--red)" : "var(--green)";
 	};
 
 	function svgElement(name, attributes = {}) {
@@ -138,7 +168,7 @@
 		const color = trendColor(isPositive, selectedMarket.market);
 		[0, 1, 2, 3].forEach(row => svg.append(svgElement("line", {
 			x1: "0", y1: String(20 + row * 70), x2: "840", y2: String(20 + row * 70),
-			stroke: "rgba(222,243,234,.09)", "stroke-width": "1"
+			stroke: "var(--line)", "stroke-width": "1"
 		})));
 		svg.append(svgElement("path", {
 			d: linePath(series, 840, 250, 10), fill: "none", stroke: color,
@@ -207,7 +237,5 @@
 	document.getElementById("advancers").textContent = String(advancers.length);
 	document.getElementById("decliners").textContent = String(data.markets.length - advancers.length);
 	document.getElementById("leader").textContent = leader.name;
-	document.getElementById("updatedAt").textContent = `更新于 ${new Date(data.updatedAt).toLocaleString("zh-CN", { hour12: false })}`;
-	document.getElementById("source").textContent = `数据来源：${data.source}`;
 	renderGroups();
 })();

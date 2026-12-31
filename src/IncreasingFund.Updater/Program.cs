@@ -3,6 +3,13 @@ using IncreasingFund.Domain.Models;
 using IncreasingFund.Infrastructure.MarketData;
 using IncreasingFund.Infrastructure.Persistence;
 using IncreasingFund.Updater.Configuration;
+using System.Text.Json;
+
+if (args is ["--portfolio", var destination])
+{
+	await RefreshPortfolioAsync(destination);
+	return;
+}
 
 var outputPath = args.Length > 0
 	? Path.GetFullPath(args[0])
@@ -75,3 +82,61 @@ var dashboard = new MarketDashboard(
 	snapshots);
 await DashboardStore.WriteAsync(outputPath, dashboard);
 Console.WriteLine($"Wrote {snapshots.Count} markets to {outputPath}");
+
+static async Task RefreshPortfolioAsync(string path)
+{
+	const string prefix = "window.PORTFOLIO_DATA=";
+	var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+	var start = new DateOnly(2010, 12, 31);
+	var end = DateOnly.FromDateTime(DateTime.UtcNow);
+	using var http = new HttpClient(new HttpClientHandler { MaxConnectionsPerServer = 2 })
+		{ Timeout = TimeSpan.FromSeconds(120) };
+	var east = new EastMoneyMarketDataSource(http);
+	var csi = new CsIndexMarketDataSource(http);
+	async Task<IReadOnlyList<PricePoint>> History(string code)
+	{
+		Task<IReadOnlyList<PricePoint>> Fetch() => code.StartsWith("1.", StringComparison.Ordinal)
+			? east.GetAdjustedHistoryAsync(code, start, end)
+			: csi.GetDailySeriesAsync(new MarketDataRequest("cn", "", "", code, start, end));
+		try
+		{
+			return await Fetch();
+		}
+		catch (Exception error) when (error is HttpRequestException or TaskCanceledException)
+		{
+			Console.Error.WriteLine($"Retrying {code}: {error.Message}");
+			await Task.Delay(500);
+			return await Fetch();
+		}
+	}
+
+	PortfolioDay[] days;
+	try
+	{
+		var series = await Task.WhenAll(History("1.513100"), History("H30269"), History("1.518880"),
+			History("931080"), History("1.511880"), History("H20269"));
+		days = PortfolioHistory.Align(series[0], series[1], series[2], series[3], series[4], series[5]);
+		if (days[0].Date.Year > 2013 || days.Zip(days.Skip(1)).Any(pair =>
+			pair.Second.Date.DayNumber - pair.First.Date.DayNumber > 20))
+		{
+			throw new InvalidDataException("组合历史被截断或存在过长断档。");
+		}
+		if (File.Exists(path))
+		{
+			var content = await File.ReadAllTextAsync(path);
+			var old = JsonSerializer.Deserialize<PortfolioDay[]>(content[prefix.Length..].TrimEnd(';'), json)!;
+			if (days[0].Date > old[0].Date || days[^1].Date < old[^1].Date || days.Length < old.Length)
+			{
+				throw new InvalidDataException("组合历史覆盖范围缩短。");
+			}
+		}
+	}
+	catch (Exception error) when (File.Exists(path) && error is HttpRequestException or TaskCanceledException
+		or InvalidDataException or JsonException or KeyNotFoundException or FormatException)
+	{
+		Console.Error.WriteLine($"Retained portfolio snapshot: {error.Message}");
+		return;
+	}
+	await File.WriteAllTextAsync(path, prefix + JsonSerializer.Serialize(days, json) + ";");
+	Console.WriteLine($"Portfolio: {days.Length} days, {days[0].Date:yyyy-MM-dd} to {days[^1].Date:yyyy-MM-dd}");
+}
