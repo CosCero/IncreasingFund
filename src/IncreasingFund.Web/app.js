@@ -112,24 +112,25 @@
 		return element;
 	}
 
-	function linePath(series, width, height, padding = 3) {
-		if (series.length < 2) return "";
-		const values = series.map(point => Number(point.close));
+	function chartScale(values, width, height, padding) {
 		const min = Math.min(...values);
 		const max = Math.max(...values);
-		const spread = max - min || 1;
-		return series.map((point, index) => {
-			const x = padding + index / (series.length - 1) * (width - padding * 2);
-			const y = padding + (max - Number(point.close)) / spread * (height - padding * 2);
-			return `${index === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-		}).join(" ");
+		return {
+			min, max,
+			x: index => values.length > 1 ? padding + index / (values.length - 1) * (width - padding * 2) : width / 2,
+			y: value => max === min ? height / 2 : padding + (max - value) / (max - min) * (height - padding * 2)
+		};
+	}
+
+	function linePath(values, { x, y }) {
+		return values.map((value, index) => `${index ? "L" : "M"}${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(" ");
 	}
 
 	function createSparkline(market) {
 		const svg = svgElement("svg", { viewBox: "0 0 240 40", class: "sparkline", "aria-hidden": "true" });
-		const points = market.series.slice(-60);
+		const values = market.series.slice(-60).map(point => Number(point.close));
 		svg.append(svgElement("path", {
-			d: linePath(points, 240, 40),
+			d: linePath(values, chartScale(values, 240, 40, 3)),
 			fill: "none",
 			stroke: trendColor(market.changePercent >= 0, market.market),
 			"stroke-width": "2",
@@ -231,7 +232,6 @@
 
 	function renderChart() {
 		const host = document.getElementById("chart");
-		host.replaceChildren();
 		const series = selectedRange ? selectedMarket.series.slice(-(selectedRange + 1)) : selectedMarket.series;
 		if (selectedMarket.asset) {
 			const last = series.at(-1);
@@ -243,18 +243,97 @@
 				appendMetric(metrics, label, base ? (last.close / base.close - 1) * 100 : null, "cn");
 			}
 		}
-		const svg = svgElement("svg", { viewBox: "0 0 840 270", preserveAspectRatio: "none" });
-		const isPositive = series.at(-1).close >= series[0].close;
-		const color = trendColor(isPositive, selectedMarket.market);
-		[0, 1, 2, 3].forEach(row => svg.append(svgElement("line", {
-			x1: "0", y1: String(20 + row * 70), x2: "840", y2: String(20 + row * 70),
-			stroke: "var(--line)", "stroke-width": "1"
-		})));
+		const width = 840, height = 270, padding = 10;
+		const values = series.map(point => Number(point.close));
+		const { min, max, x, y } = chartScale(values, width, height, padding);
+		const color = trendColor(values.at(-1) >= values[0], selectedMarket.market);
+		const valueLabel = selectedMarket.asset ? "数值" : "收盘";
+		const svg = svgElement("svg", {
+			viewBox: `0 0 ${width} ${height}`, preserveAspectRatio: "none",
+			tabindex: "0", role: "slider", "aria-label": `历史${valueLabel}走势图`,
+			"aria-describedby": "chartHintDetails", "aria-valuemin": "1", "aria-valuemax": series.length
+		});
+		const plot = document.createElement("div");
+		plot.className = "chart-plot";
+		const axis = document.createElement("div");
+		axis.className = "chart-axis";
+		axis.setAttribute("aria-hidden", "true");
+		const levels = max === min ? [max] : [max, max - (max - min) / 3, min + (max - min) / 3, min];
+		for (const value of levels) {
+			const label = document.createElement("span");
+			label.textContent = formatNumber(value);
+			axis.append(label);
+			svg.append(svgElement("line", {
+				x1: 0, y1: y(value), x2: width, y2: y(value), stroke: "var(--line)"
+			}));
+		}
 		svg.append(svgElement("path", {
-			d: linePath(series, 840, 250, 10), fill: "none", stroke: color,
-			"stroke-width": "3", "stroke-linecap": "round", "stroke-linejoin": "round"
+			d: linePath(values, { x, y }), fill: "none", stroke: color,
+			"stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round",
+			"vector-effect": "non-scaling-stroke"
 		}));
-		host.append(svg);
+		const guide = svgElement("line", {
+			y1: padding, y2: height - padding, stroke: "var(--muted)", "stroke-dasharray": "4 4",
+			"vector-effect": "non-scaling-stroke"
+		});
+		svg.append(guide);
+		const marker = document.createElement("span");
+		marker.className = "chart-marker";
+		marker.style.backgroundColor = color;
+		marker.setAttribute("aria-hidden", "true");
+		plot.append(svg, marker);
+
+		const dates = document.createElement("div");
+		dates.className = "chart-dates";
+		for (const point of series.length === 1 ? series : [series[0], series.at(-1)]) {
+			const label = document.createElement("span");
+			label.textContent = point.date;
+			dates.append(label);
+		}
+		const readout = document.createElement("div");
+		readout.className = "chart-readout";
+		const date = document.createElement("time");
+		const close = document.createElement("strong");
+		readout.append(date, close);
+		host.replaceChildren(readout, axis, plot, dates);
+
+		let active = -1;
+		function showPoint(index) {
+			index = Math.max(0, Math.min(series.length - 1, index));
+			if (index === active) return;
+			active = index;
+			date.dateTime = date.textContent = series[index].date;
+			close.textContent = `${valueLabel} ${formatNumber(values[index])}`;
+			svg.setAttribute("aria-valuenow", index + 1);
+			svg.setAttribute("aria-valuetext", `${date.textContent}，${close.textContent}`);
+			const pointX = x(index);
+			guide.setAttribute("x1", pointX);
+			guide.setAttribute("x2", pointX);
+			marker.style.left = `${100 * pointX / width}%`;
+			marker.style.top = `${100 * y(values[index]) / height}%`;
+		}
+		function inspectPointer(event) {
+			const rect = svg.getBoundingClientRect();
+			const offset = (event.clientX - rect.left) / rect.width * width - padding;
+			showPoint(Math.round(offset / (width - 2 * padding) * (series.length - 1)));
+		}
+		svg.addEventListener("pointermove", event => {
+			if (event.pointerType !== "touch") inspectPointer(event);
+		});
+		svg.addEventListener("pointerup", inspectPointer);
+		svg.addEventListener("keydown", event => {
+			let index;
+			switch (event.key) {
+				case "ArrowLeft": case "ArrowDown": index = active - 1; break;
+				case "ArrowRight": case "ArrowUp": index = active + 1; break;
+				case "Home": index = 0; break;
+				case "End": index = series.length - 1; break;
+				default: return;
+			}
+			event.preventDefault();
+			showPoint(index);
+		});
+		showPoint(series.length - 1);
 	}
 
 	function appendMetric(host, label, value, market) {

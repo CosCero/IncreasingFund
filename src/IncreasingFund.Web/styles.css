@@ -92,6 +92,19 @@ h1 { margin: 0; font-size: clamp(28px, 4vw, 37px); letter-spacing: -.04em; }
 .range-controls button.active { color: var(--text); background: var(--surface-raised); }
 .chart { min-height: 290px; padding: 16px 0 4px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .chart svg { display: block; width: 100%; height: 270px; overflow: visible; }
+#chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+.chart-readout { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; font-size: 14px; }
+.chart-readout time, .chart-axis, .chart-dates, .chart-instructions { color: var(--muted); }
+.chart-readout, .chart-axis, .chart-dates { font-variant-numeric: tabular-nums; }
+.chart-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding-block: 2px; font-size: 11px; line-height: 16px; }
+.chart-axis span:only-child { margin-block: auto; }
+.chart-plot, .chart-dates { margin-inline: 4px; }
+.chart-plot { position: relative; }
+.chart-plot svg { cursor: crosshair; }
+.chart-plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chart-marker { position: absolute; width: 9px; height: 9px; border: 2px solid var(--surface); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.chart-dates { grid-column: 2; display: flex; justify-content: space-between; padding-block: 4px; font-size: 11px; }
+.chart-instructions { margin: 6px 0 0; font-size: 11px; }
 .return-metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; border-bottom: 1px solid var(--line); }
 .return-metrics div { padding: 18px 0; }
 .return-metrics dt { color: var(--muted); font-size: 11px; }
